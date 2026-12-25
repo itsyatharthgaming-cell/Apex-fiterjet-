@@ -1,0 +1,6 @@
+{
+  "name": "MACH FOUR",
+  "description": "High-speed 3D 4-jet fighter jet racing through a golden-hour coastal canyon sky circuit with animated control surfaces, slipstreaming, barrel rolls, and rival aces.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
