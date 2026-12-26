@@ -35,6 +35,10 @@ jobs:
           VITE_MP_SERVER_URL: ${{ vars.VITE_MP_SERVER_URL }}
         run: npm run build
 
+      - name: Package web build ZIP for Playgama
+        working-directory: dist
+        run: zip -r ../playgama-web-build.zip .
+
       - name: Sync Capacitor Android project
         run: npx cap sync android
 
@@ -53,12 +57,14 @@ jobs:
           overwrite: true
           if-no-files-found: error
 
-      - name: Publish APK to GitHub Releases
+      - name: Publish APK and Playgama ZIP to GitHub Releases
         uses: softprops/action-gh-release@v3
         continue-on-error: true
         with:
           tag_name: latest
-          name: MACH FOUR Android APK
-          body: Tap app-debug.apk below to download and install directly on your Android phone.
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+          name: MACH FOUR Android APK & Playgama ZIP
+          body: Download `app-debug.apk` to install on Android, or `playgama-web-build.zip` to upload directly to Playgama.
+          files: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            playgama-web-build.zip
           overwrite_files: true

@@ -3,7 +3,6 @@ import { GameHud } from './components/GameHud';
 import { FinishModal, PauseModal } from './components/Modals';
 import { MultiplayerLobby } from './components/MultiplayerLobby';
 import { TitleScreen } from './components/TitleScreen';
-import { initializeAdMob, REPLAY_AD_INTERVAL, showRewardedAd } from './game/ads';
 import { MachFourEngine } from './game/engine';
 import { MultiplayerClient } from './game/multiplayerClient';
 import type { MpRoomState } from './game/multiplayerTypes';
@@ -76,7 +75,6 @@ export default function App() {
     return 'apex_gold';
   });
   const [finishStats, setFinishStats] = useState<RaceFinishStats | null>(null);
-  const replayCountRef = useRef(0);
 
   // Room-code multiplayer state
   const mpRef = useRef<MultiplayerClient | null>(null);
@@ -93,8 +91,6 @@ export default function App() {
 
     const params = new URLSearchParams(window.location.search);
     const autostart = params.get('autostart') === '1';
-
-    void initializeAdMob();
 
     const engine = new MachFourEngine(
       container,
@@ -158,13 +154,8 @@ export default function App() {
     engineRef.current?.startRace(true);
   }, []);
 
-  const handleReplay = useCallback(async () => {
+  const handleReplay = useCallback(() => {
     (document.activeElement as HTMLElement | null)?.blur?.();
-    replayCountRef.current += 1;
-    if (replayCountRef.current % REPLAY_AD_INTERVAL === 0) {
-      const ok = await showRewardedAd('replay');
-      if (!ok) return;
-    }
     engineRef.current?.startRace(true);
   }, []);
 
@@ -250,11 +241,7 @@ export default function App() {
             mpRef.current?.joinRoom(code, name, liv);
           }}
           onUpdateProfile={(name, liv) => mpRef.current?.updatePlayer(name, liv)}
-          onStartRace={async () => {
-            const ok = await showRewardedAd('multiplayer_start');
-            if (!ok) return;
-            mpRef.current?.startRace();
-          }}
+          onStartRace={() => mpRef.current?.startRace()}
           onLeaveRoom={() => {
             mpRef.current?.leaveRoom();
             setMpRoom(null);
