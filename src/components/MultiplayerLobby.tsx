@@ -1,5 +1,7 @@
+import { Capacitor } from '@capacitor/core';
 import { useState } from 'react';
 import { Copy, Check, Users, Play, X, LogIn, Plus, Link2 } from 'lucide-react';
+import { DEFAULT_NATIVE_MP_SERVER_URL } from '../game/multiplayerClient';
 import type { MpRoomState } from '../game/multiplayerTypes';
 import { LIVERY_PRESETS, type LiveryId } from '../game/types';
 
@@ -74,7 +76,10 @@ export function MultiplayerLobby({
 
   const copyInviteLink = async () => {
     if (!room) return;
-    const url = `${window.location.origin}/?room=${room.code}`;
+    const base = Capacitor.isNativePlatform()
+      ? DEFAULT_NATIVE_MP_SERVER_URL
+      : window.location.origin;
+    const url = `${base}/?room=${room.code}`;
     try {
       await navigator.clipboard.writeText(url);
       setCopiedLink(true);

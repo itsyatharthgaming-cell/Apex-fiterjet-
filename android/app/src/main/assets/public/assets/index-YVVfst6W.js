@@ -13637,503 +13637,6 @@ function FinishModal({ stats, onRaceAgain, onTitle }) {
 		})
 	});
 }
-// src/components/MultiplayerLobby.tsx
-function MultiplayerLobby({ connectionStatus, room, yourId, errorMsg, selectedLivery, initialCode = "", onSelectLivery, onCreateRoom, onJoinRoom, onUpdateProfile, onStartRace, onLeaveRoom, onClose }) {
-	const [name, setName] = import_react.useState(() => {
-		try {
-			return localStorage.getItem("mach_four_callsign_v1") || "PILOT";
-		} catch {
-			return "PILOT";
-		}
-	});
-	const [codeInput, setCodeInput] = import_react.useState(initialCode.toUpperCase().slice(0, 5));
-	const [copiedCode, setCopiedCode] = import_react.useState(false);
-	const [copiedLink, setCopiedLink] = import_react.useState(false);
-	const saveCallsign = (raw) => {
-		const clean = raw.toUpperCase().replace(/[^A-Z0-9 _-]/g, "").slice(0, 12);
-		setName(clean);
-		try {
-			localStorage.setItem("mach_four_callsign_v1", clean || "PILOT");
-		} catch {}
-		if (room) onUpdateProfile(clean || "PILOT", selectedLivery);
-	};
-	const handleLiveryPick = (id) => {
-		onSelectLivery(id);
-		if (room) onUpdateProfile(name || "PILOT", id);
-	};
-	const copyCode = async () => {
-		if (!room) return;
-		try {
-			await navigator.clipboard.writeText(room.code);
-			setCopiedCode(true);
-			window.setTimeout(() => setCopiedCode(false), 1600);
-		} catch {}
-	};
-	const copyInviteLink = async () => {
-		if (!room) return;
-		const url = `${window.location.origin}/?room=${room.code}`;
-		try {
-			await navigator.clipboard.writeText(url);
-			setCopiedLink(true);
-			window.setTimeout(() => setCopiedLink(false), 1800);
-		} catch {}
-	};
-	const isHost = Boolean(room && room.players.find((p) => p.id === yourId)?.isHost);
-	const slots = [
-		0,
-		1,
-		2,
-		3
-	].map((slot) => room?.players.find((p) => p.slot === slot) ?? null);
-	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-		className: "fixed inset-0 z-30 flex items-center justify-center bg-[#060c18]/78 p-3 sm:p-4",
-		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-			className: "flex max-h-[92dvh] w-full max-w-lg flex-col gap-3.5 overflow-y-auto border border-sky-400/45 bg-[#091220]/96 p-4 shadow-[0_24px_70px_rgba(0,0,0,0.65)] sm:gap-5 sm:p-6",
-			role: "dialog",
-			"aria-modal": "true",
-			"aria-label": "Play with friends multiplayer lobby",
-			children: [
-				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex items-start justify-between border-b border-white/15 pb-3.5",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "font-display flex items-center gap-2 text-xs font-semibold tracking-[0.24em] text-sky-300",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Users, {
-							className: "h-4 w-4",
-							"aria-hidden": "true"
-						}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "MULTIPLAYER SQUADRON" })]
-					}), /* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-						className: "font-display mt-1 text-3xl font-bold italic tracking-wide text-white",
-						children: room ? `ROOM ${room.code}` : "PLAY WITH FRIENDS"
-					})] }), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-						type: "button",
-						onClick: () => {
-							if (room) onLeaveRoom();
-							onClose();
-						},
-						"aria-label": "Close multiplayer lobby",
-						className: "flex h-9 w-9 items-center justify-center border border-white/20 bg-white/5 text-slate-200 hover:border-amber-300 hover:text-amber-300 cursor-pointer",
-						children: /* @__PURE__ */ import_jsx_runtime.jsx(X, {
-							className: "h-4 w-4",
-							"aria-hidden": "true"
-						})
-					})]
-				}),
-				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex flex-col gap-3",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "flex flex-col gap-1",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
-							htmlFor: "mp-callsign",
-							className: "font-display text-[11px] font-semibold tracking-[0.2em] text-slate-300",
-							children: "YOUR CALLSIGN"
-						}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
-							id: "mp-callsign",
-							type: "text",
-							value: name,
-							onChange: (e) => saveCallsign(e.target.value),
-							placeholder: "PILOT",
-							maxLength: 12,
-							className: "font-display border border-white/25 bg-[#060e1c] px-3 py-2 text-base font-bold tracking-wider text-white outline-none focus:border-sky-400"
-						})]
-					}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "flex flex-wrap items-center gap-2",
-						children: LIVERY_PRESETS.map((preset) => {
-							const active = preset.id === selectedLivery;
-							return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-								type: "button",
-								onClick: () => handleLiveryPick(preset.id),
-								className: `font-display flex items-center gap-1.5 border px-2.5 py-1.5 text-xs font-bold tracking-wider cursor-pointer ${active ? "border-amber-300 bg-amber-400/18 text-white" : "border-white/20 bg-white/5 text-slate-300 hover:border-white/50"}`,
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-									className: "inline-block h-3 w-3 border border-black/40",
-									style: { backgroundColor: preset.swatchHex },
-									"aria-hidden": "true"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: preset.callsign })]
-							}, preset.id);
-						})
-					})]
-				}),
-				errorMsg && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-					className: "border border-rose-400/60 bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-200",
-					children: errorMsg
-				}),
-				!room ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex flex-col gap-4 border-t border-white/10 pt-4",
-					children: [
-						/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-							type: "button",
-							onClick: () => onCreateRoom(name || "PILOT", selectedLivery),
-							className: "font-display flex w-full items-center justify-center gap-2 bg-amber-400 px-5 py-3 text-lg font-bold italic tracking-wider text-[#08101d] hover:bg-amber-300 cursor-pointer",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Plus, {
-								className: "h-5 w-5",
-								"aria-hidden": "true"
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "CREATE ROOM" })]
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "flex items-center gap-2",
-							children: [
-								/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "h-px flex-1 bg-white/15" }),
-								/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-									className: "font-display text-[11px] font-semibold tracking-[0.22em] text-slate-400",
-									children: "OR JOIN WITH CODE"
-								}),
-								/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "h-px flex-1 bg-white/15" })
-							]
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "flex gap-2",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx("input", {
-								type: "text",
-								value: codeInput,
-								onChange: (e) => setCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5)),
-								placeholder: "ABCDE",
-								maxLength: 5,
-								"aria-label": "Room code",
-								className: "font-display min-w-0 flex-1 border border-white/25 bg-[#060e1c] px-3 py-2.5 text-center text-xl font-bold tracking-[0.26em] text-amber-300 outline-none placeholder:text-slate-600 focus:border-sky-400"
-							}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-								type: "button",
-								disabled: codeInput.length !== 5,
-								onClick: () => onJoinRoom(codeInput, name || "PILOT", selectedLivery),
-								className: "font-display flex shrink-0 items-center gap-2 border border-sky-400/70 bg-sky-500/20 px-4 py-2.5 text-sm font-bold tracking-[0.16em] text-sky-200 hover:bg-sky-500/35 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx(LogIn, {
-									className: "h-4 w-4",
-									"aria-hidden": "true"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "JOIN" })]
-							})]
-						}),
-						connectionStatus === "connecting" && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-							className: "text-center text-xs text-slate-400",
-							children: "Connecting to multiplayer server..."
-						})
-					]
-				}) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex flex-col gap-4 border-t border-white/10 pt-4",
-					children: [
-						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "flex items-center justify-between gap-2 border border-amber-300/40 bg-amber-400/10 px-4 py-3",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-								className: "font-display text-[10px] font-semibold tracking-[0.22em] text-amber-200",
-								children: "SHARE CODE WITH FRIENDS"
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-								className: "font-display text-3xl font-bold tracking-[0.28em] text-amber-300",
-								"data-testid": "room-code",
-								children: room.code
-							})] }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "flex gap-1.5",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-									type: "button",
-									onClick: copyCode,
-									className: "font-display flex items-center gap-1.5 border border-amber-300/50 bg-[#0a1322] px-3 py-2 text-xs font-bold tracking-wider text-amber-200 hover:bg-amber-400/20 cursor-pointer",
-									children: [copiedCode ? /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "h-3.5 w-3.5" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Copy, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: copiedCode ? "COPIED" : "CODE" })]
-								}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-									type: "button",
-									onClick: copyInviteLink,
-									className: "font-display flex items-center gap-1.5 border border-sky-300/50 bg-[#0a1322] px-3 py-2 text-xs font-bold tracking-wider text-sky-200 hover:bg-sky-400/20 cursor-pointer",
-									children: [copiedLink ? /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "h-3.5 w-3.5" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Link2, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: copiedLink ? "COPIED" : "LINK" })]
-								})]
-							})]
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-							className: "grid grid-cols-1 gap-2 sm:grid-cols-2",
-							"aria-label": "Room players",
-							children: slots.map((p, idx) => {
-								const preset = p ? LIVERY_PRESETS.find((l) => l.id === p.liveryId) : null;
-								return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: `flex items-center justify-between border px-3 py-2.5 text-sm ${p ? p.id === yourId ? "border-amber-300/60 bg-amber-400/12 text-white" : "border-sky-400/40 bg-sky-500/10 text-slate-100" : "border-dashed border-white/15 bg-white/3 text-slate-500"}`,
-									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-										className: "flex items-center gap-2",
-										children: [
-											/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-												className: "font-display text-xs font-bold text-slate-400",
-												children: ["P", idx + 1]
-											}),
-											p && preset && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-												className: "inline-block h-3.5 w-1.5",
-												style: { backgroundColor: preset.accentHex },
-												"aria-hidden": "true"
-											}),
-											/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-												className: "font-display font-bold tracking-wider",
-												children: p ? p.name : "WAITING FOR FRIEND"
-											})
-										]
-									}), p && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-										className: "font-display text-[10px] font-bold tracking-[0.18em] text-amber-300",
-										children: p.isHost ? "HOST" : p.id === yourId ? "YOU" : "FRIEND"
-									})]
-								}, idx);
-							})
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "flex items-center gap-2.5",
-							children: [isHost ? /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-								type: "button",
-								onClick: onStartRace,
-								"data-testid": "mp-start-btn",
-								className: "font-display flex flex-1 items-center justify-center gap-2 bg-amber-400 px-5 py-3.5 text-lg font-bold italic tracking-wider text-[#08101d] hover:bg-amber-300 cursor-pointer",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Play, {
-									className: "h-5 w-5 fill-[#08101d]",
-									"aria-hidden": "true"
-								}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", { children: [
-									"START RACE (",
-									room.players.length,
-									"/4)"
-								] })]
-							}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-								className: "font-display flex flex-1 items-center justify-center border border-sky-400/35 bg-sky-500/10 px-4 py-3 text-sm font-bold tracking-[0.14em] text-sky-200",
-								children: "WAITING FOR HOST TO START..."
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-								type: "button",
-								onClick: onLeaveRoom,
-								className: "font-display border border-white/25 bg-white/5 px-4 py-3.5 text-xs font-bold tracking-[0.16em] text-slate-300 hover:border-rose-400 hover:text-rose-200 cursor-pointer",
-								children: "LEAVE"
-							})]
-						})
-					]
-				})
-			]
-		})
-	});
-}
-// src/components/TitleScreen.tsx
-function TitleScreen({ selectedLivery, bestRaceTime, muted, onSelectLivery, onStart, onOpenMultiplayer, onToggleMute, bannerVisible = false }) {
-	const activePreset = LIVERY_PRESETS.find((l) => l.id === selectedLivery) ?? LIVERY_PRESETS[0];
-	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-		className: `pointer-events-none fixed inset-0 z-20 flex flex-col justify-between px-5 pb-5 sm:px-8 sm:pb-8 md:px-11 md:pb-11 ${bannerVisible ? "pt-[64px] sm:pt-[72px] md:pt-[78px]" : "pt-5 sm:pt-8 md:pt-11"}`,
-		children: [
-			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "flex items-start justify-between gap-4",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "max-w-lg",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("svg", {
-						viewBox: "0 0 460 124",
-						className: "h-auto w-[280px] sm:w-[370px] md:w-[430px]",
-						role: "img",
-						"aria-label": "MACH FOUR — 4-Jet Fighter Racing",
-						children: [
-							/* @__PURE__ */ import_jsx_runtime.jsx("defs", { children: /* @__PURE__ */ import_jsx_runtime.jsxs("linearGradient", {
-								id: "mfGold",
-								x1: "0%",
-								y1: "0%",
-								x2: "100%",
-								y2: "0%",
-								children: [
-									/* @__PURE__ */ import_jsx_runtime.jsx("stop", {
-										offset: "0%",
-										stopColor: "#fef3c7"
-									}),
-									/* @__PURE__ */ import_jsx_runtime.jsx("stop", {
-										offset: "50%",
-										stopColor: "#f59e0b"
-									}),
-									/* @__PURE__ */ import_jsx_runtime.jsx("stop", {
-										offset: "100%",
-										stopColor: "#ea580c"
-									})
-								]
-							}) }),
-							/* @__PURE__ */ import_jsx_runtime.jsx("path", {
-								d: "M6 22 L76 4 L52 34 L104 42 L48 52 L60 72 L16 54 Z",
-								fill: "#f59e0b",
-								stroke: "#08101c",
-								strokeWidth: "3",
-								strokeLinejoin: "round"
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx("path", {
-								d: "M28 29 L62 17 L48 34 L76 40 L44 45 Z",
-								fill: "#fef3c7",
-								opacity: "0.92"
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx("polygon", {
-								points: "88,18 112,18 100,30 76,30",
-								fill: "#38bdf8",
-								stroke: "#08101c",
-								strokeWidth: "2"
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx("polygon", {
-								points: "118,18 134,18 122,30 106,30",
-								fill: "#f8fafc",
-								stroke: "#08101c",
-								strokeWidth: "2"
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx("text", {
-								x: "108",
-								y: "76",
-								fill: "#f8fafc",
-								stroke: "#07101d",
-								strokeWidth: "9",
-								paintOrder: "stroke fill",
-								fontFamily: "Chakra Petch, sans-serif",
-								fontStyle: "italic",
-								fontWeight: "700",
-								fontSize: "66",
-								letterSpacing: "1",
-								children: "MACH"
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx("text", {
-								x: "298",
-								y: "76",
-								fill: "url(#mfGold)",
-								stroke: "#07101d",
-								strokeWidth: "9",
-								paintOrder: "stroke fill",
-								fontFamily: "Chakra Petch, sans-serif",
-								fontStyle: "italic",
-								fontWeight: "700",
-								fontSize: "66",
-								letterSpacing: "1",
-								children: "4"
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx("rect", {
-								x: "108",
-								y: "88",
-								width: "232",
-								height: "5",
-								fill: "#f59e0b"
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx("text", {
-								x: "108",
-								y: "112",
-								fill: "#fef3c7",
-								stroke: "#07101d",
-								strokeWidth: "4",
-								paintOrder: "stroke fill",
-								fontFamily: "Chakra Petch, sans-serif",
-								fontWeight: "600",
-								fontSize: "16",
-								letterSpacing: "5.5",
-								children: "GRAND PRIX SKY CIRCUIT"
-							})
-						]
-					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "pointer-events-auto mt-5 flex flex-col items-start gap-4",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "flex flex-wrap items-center gap-4",
-							children: [
-								/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-									type: "button",
-									"data-start": "true",
-									onClick: onStart,
-									className: "font-display group flex items-center gap-3 bg-[#f59e0b] px-9 py-3.5 text-xl font-bold italic tracking-wider text-[#08101d] shadow-[0_10px_30px_rgba(245,158,11,0.45)] transition-transform duration-150 hover:scale-[1.03] hover:bg-[#fbbf24] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#fef3c7] cursor-pointer",
-									style: { clipPath: "polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%)" },
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Play, {
-										className: "h-5 w-5 fill-[#08101d]",
-										"aria-hidden": "true"
-									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "RACE" })]
-								}),
-								/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-									type: "button",
-									"data-testid": "open-multiplayer-btn",
-									onClick: onOpenMultiplayer,
-									className: "font-display flex items-center gap-2 border border-sky-400/75 bg-[#071426]/86 px-5 py-3.5 text-sm font-bold tracking-[0.14em] text-sky-200 transition-colors hover:border-sky-300 hover:bg-sky-500/25 hover:text-white cursor-pointer",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Users, {
-										className: "h-4 w-4",
-										"aria-hidden": "true"
-									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "PLAY WITH FRIENDS" })]
-								}),
-								bestRaceTime !== null && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-									className: "hud-text-shadow flex flex-col",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-										className: "font-display text-[11px] font-semibold tracking-[0.22em] text-amber-200/90",
-										children: "BEST TIME"
-									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-										className: "font-display tabular-nums text-xl font-bold text-white",
-										children: formatRaceTime(bestRaceTime)
-									})]
-								})
-							]
-						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "flex flex-col items-start gap-1.5",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "inline-flex items-center gap-2 border border-white/20 bg-[#07101d]/76 px-2.5 py-1 text-xs font-semibold tracking-[0.18em] text-slate-100",
-								children: [
-									/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "JET LIVERY" }),
-									/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-										"aria-hidden": "true",
-										children: "·"
-									}),
-									/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-										className: "text-amber-300",
-										children: activePreset.name
-									})
-								]
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-								className: "flex items-center gap-2.5",
-								role: "group",
-								"aria-label": "Choose jet livery",
-								children: LIVERY_PRESETS.map((preset) => {
-									const isActive = preset.id === selectedLivery;
-									return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-										type: "button",
-										onClick: () => onSelectLivery(preset.id),
-										"aria-label": `Select ${preset.name} livery`,
-										"aria-pressed": isActive,
-										className: `font-display flex h-11 min-w-[44px] items-center justify-center gap-1.5 border px-3 text-xs font-bold tracking-wider transition-transform duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 ${isActive ? "scale-105 border-amber-300 bg-[#0a1322]/90 text-white shadow-[0_0_16px_rgba(245,158,11,0.35)]" : "border-white/30 bg-[#0a1322]/62 text-slate-200 hover:border-white/70 hover:bg-[#0a1322]/80"}`,
-										children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-											className: "inline-block h-3.5 w-3.5 border border-black/40",
-											style: { backgroundColor: preset.swatchHex },
-											"aria-hidden": "true"
-										}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-											className: "hidden sm:inline",
-											children: preset.callsign
-										})]
-									}, preset.id);
-								})
-							})]
-						})]
-					})]
-				}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-					type: "button",
-					onClick: onToggleMute,
-					"aria-label": muted ? "Unmute audio" : "Mute audio",
-					className: "pointer-events-auto flex h-11 w-11 items-center justify-center border border-white/25 bg-[#0a1322]/72 text-white transition-colors hover:border-amber-300 hover:text-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 cursor-pointer",
-					children: muted ? /* @__PURE__ */ import_jsx_runtime.jsx(VolumeX, {
-						className: "h-5 w-5",
-						"aria-hidden": "true"
-					}) : /* @__PURE__ */ import_jsx_runtime.jsx(Volume2, {
-						className: "h-5 w-5",
-						"aria-hidden": "true"
-					})
-				})]
-			}),
-			/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-				className: "pointer-events-none fixed inset-x-0 bottom-0 h-24",
-				style: { background: "linear-gradient(to top, rgba(6, 12, 24, 0.72), transparent)" },
-				"aria-hidden": "true"
-			}),
-			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "relative z-10 hud-text-shadow flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs font-medium tracking-[0.14em] text-amber-50/95 sm:text-sm",
-				children: [
-					/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "WASD / ARROWS Steer" }),
-					/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-						"aria-hidden": "true",
-						children: "·"
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "SPACE Boost" }),
-					/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-						"aria-hidden": "true",
-						children: "·"
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "SHIFT Brake" }),
-					/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-						"aria-hidden": "true",
-						children: "·"
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Q / E Barrel Roll" }),
-					/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-						"aria-hidden": "true",
-						children: "·"
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "C Camera" }),
-					/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-						"aria-hidden": "true",
-						children: "·"
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "P Pause" })
-				]
-			})
-		]
-	});
-}
 // node_modules/@capacitor/core/dist/index.js
 /*! Capacitor: https://capacitorjs.com/ - MIT License */
 var ExceptionCode;
@@ -14643,6 +14146,642 @@ var SystemBarsPluginWeb = class extends WebPlugin {
 	}
 };
 registerPlugin("SystemBars", { web: () => new SystemBarsPluginWeb() });
+// src/game/multiplayerClient.ts
+var DEFAULT_NATIVE_MP_SERVER_URL = "https://mach-four-multiplayer.onrender.com";
+function normalizeWsUrl(rawUrl) {
+	let normalized = rawUrl.trim().replace(/\/+$/, "");
+	if (normalized.startsWith("https://")) normalized = "wss://" + normalized.slice(8);
+	else if (normalized.startsWith("http://")) normalized = "ws://" + normalized.slice(7);
+	if (!normalized.endsWith("/ws")) normalized += "/ws";
+	return normalized;
+}
+var MultiplayerClient = class {
+	constructor(callbacks) {
+		this.ws = null;
+		this.pendingQueue = [];
+		this.closedByUser = false;
+		this.yourId = null;
+		this.yourSlot = 0;
+		this.room = null;
+		this.callbacks = callbacks;
+	}
+	getWsUrl() {
+		if (Capacitor.isNativePlatform()) return normalizeWsUrl(DEFAULT_NATIVE_MP_SERVER_URL);
+		return `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/ws`;
+	}
+	connect() {
+		if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) return;
+		const wsUrl = this.getWsUrl();
+		if (!wsUrl) {
+			this.callbacks.onStatusChange?.("disconnected");
+			this.callbacks.onError?.("Online multiplayer needs your game server hosted online (e.g. Render free tier). Solo racing works offline inside the APK.");
+			return;
+		}
+		this.closedByUser = false;
+		this.callbacks.onStatusChange?.("connecting");
+		try {
+			const ws = new WebSocket(wsUrl);
+			this.ws = ws;
+			ws.addEventListener("open", () => {
+				this.callbacks.onStatusChange?.("connected");
+				while (this.pendingQueue.length > 0 && ws.readyState === WebSocket.OPEN) {
+					const msg = this.pendingQueue.shift();
+					if (msg) ws.send(JSON.stringify(msg));
+				}
+			});
+			ws.addEventListener("message", (ev) => {
+				try {
+					const msg = JSON.parse(String(ev.data));
+					switch (msg.type) {
+						case "room_joined":
+							this.yourId = msg.yourId;
+							this.yourSlot = msg.yourSlot;
+							this.room = msg.room;
+							this.callbacks.onRoomJoined?.(msg.yourId, msg.yourSlot, msg.room);
+							break;
+						case "room_state":
+							this.room = msg.room;
+							this.callbacks.onRoomState?.(msg.room);
+							break;
+						case "race_start":
+							this.room = msg.room;
+							this.callbacks.onRaceStart?.(msg.room, msg.serverNowMs);
+							break;
+						case "peer_state":
+							this.callbacks.onPeerState?.(msg.peer);
+							break;
+						case "error": this.callbacks.onError?.(msg.message);
+					}
+				} catch {}
+			});
+			ws.addEventListener("close", () => {
+				this.ws = null;
+				this.callbacks.onStatusChange?.("disconnected");
+				if (!this.closedByUser) this.room = null;
+			});
+			ws.addEventListener("error", () => {
+				this.callbacks.onError?.("Could not reach multiplayer server.");
+			});
+		} catch {
+			this.callbacks.onStatusChange?.("disconnected");
+			this.callbacks.onError?.("WebSocket connection failed.");
+		}
+	}
+	send(msg) {
+		if (this.ws && this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg));
+		else {
+			this.pendingQueue.push(msg);
+			this.connect();
+		}
+	}
+	createRoom(name, liveryId) {
+		this.send({
+			type: "create_room",
+			name,
+			liveryId
+		});
+	}
+	joinRoom(code, name, liveryId) {
+		this.send({
+			type: "join_room",
+			code,
+			name,
+			liveryId
+		});
+	}
+	updatePlayer(name, liveryId) {
+		this.send({
+			type: "update_player",
+			name,
+			liveryId
+		});
+	}
+	startRace() {
+		this.send({ type: "start_race" });
+	}
+	sendState(state) {
+		if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+		this.ws.send(JSON.stringify({
+			type: "state_update",
+			state
+		}));
+	}
+	reportFinished() {
+		this.send({ type: "player_finished" });
+	}
+	rematch() {
+		this.send({ type: "rematch" });
+	}
+	leaveRoom() {
+		if (this.ws && this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ type: "leave_room" }));
+		this.room = null;
+		this.yourId = null;
+		this.pendingQueue = [];
+	}
+	dispose() {
+		this.closedByUser = true;
+		this.leaveRoom();
+		this.ws?.close();
+		this.ws = null;
+	}
+};
+// src/components/MultiplayerLobby.tsx
+function MultiplayerLobby({ connectionStatus, room, yourId, errorMsg, selectedLivery, initialCode = "", onSelectLivery, onCreateRoom, onJoinRoom, onUpdateProfile, onStartRace, onLeaveRoom, onClose }) {
+	const [name, setName] = import_react.useState(() => {
+		try {
+			return localStorage.getItem("mach_four_callsign_v1") || "PILOT";
+		} catch {
+			return "PILOT";
+		}
+	});
+	const [codeInput, setCodeInput] = import_react.useState(initialCode.toUpperCase().slice(0, 5));
+	const [copiedCode, setCopiedCode] = import_react.useState(false);
+	const [copiedLink, setCopiedLink] = import_react.useState(false);
+	const saveCallsign = (raw) => {
+		const clean = raw.toUpperCase().replace(/[^A-Z0-9 _-]/g, "").slice(0, 12);
+		setName(clean);
+		try {
+			localStorage.setItem("mach_four_callsign_v1", clean || "PILOT");
+		} catch {}
+		if (room) onUpdateProfile(clean || "PILOT", selectedLivery);
+	};
+	const handleLiveryPick = (id) => {
+		onSelectLivery(id);
+		if (room) onUpdateProfile(name || "PILOT", id);
+	};
+	const copyCode = async () => {
+		if (!room) return;
+		try {
+			await navigator.clipboard.writeText(room.code);
+			setCopiedCode(true);
+			window.setTimeout(() => setCopiedCode(false), 1600);
+		} catch {}
+	};
+	const copyInviteLink = async () => {
+		if (!room) return;
+		const url = `${Capacitor.isNativePlatform() ? DEFAULT_NATIVE_MP_SERVER_URL : window.location.origin}/?room=${room.code}`;
+		try {
+			await navigator.clipboard.writeText(url);
+			setCopiedLink(true);
+			window.setTimeout(() => setCopiedLink(false), 1800);
+		} catch {}
+	};
+	const isHost = Boolean(room && room.players.find((p) => p.id === yourId)?.isHost);
+	const slots = [
+		0,
+		1,
+		2,
+		3
+	].map((slot) => room?.players.find((p) => p.slot === slot) ?? null);
+	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+		className: "fixed inset-0 z-30 flex items-center justify-center bg-[#060c18]/78 p-3 sm:p-4",
+		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			className: "flex max-h-[92dvh] w-full max-w-lg flex-col gap-3.5 overflow-y-auto border border-sky-400/45 bg-[#091220]/96 p-4 shadow-[0_24px_70px_rgba(0,0,0,0.65)] sm:gap-5 sm:p-6",
+			role: "dialog",
+			"aria-modal": "true",
+			"aria-label": "Play with friends multiplayer lobby",
+			children: [
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex items-start justify-between border-b border-white/15 pb-3.5",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "font-display flex items-center gap-2 text-xs font-semibold tracking-[0.24em] text-sky-300",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Users, {
+							className: "h-4 w-4",
+							"aria-hidden": "true"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "MULTIPLAYER SQUADRON" })]
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+						className: "font-display mt-1 text-3xl font-bold italic tracking-wide text-white",
+						children: room ? `ROOM ${room.code}` : "PLAY WITH FRIENDS"
+					})] }), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: () => {
+							if (room) onLeaveRoom();
+							onClose();
+						},
+						"aria-label": "Close multiplayer lobby",
+						className: "flex h-9 w-9 items-center justify-center border border-white/20 bg-white/5 text-slate-200 hover:border-amber-300 hover:text-amber-300 cursor-pointer",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(X, {
+							className: "h-4 w-4",
+							"aria-hidden": "true"
+						})
+					})]
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex flex-col gap-3",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex flex-col gap-1",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+							htmlFor: "mp-callsign",
+							className: "font-display text-[11px] font-semibold tracking-[0.2em] text-slate-300",
+							children: "YOUR CALLSIGN"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
+							id: "mp-callsign",
+							type: "text",
+							value: name,
+							onChange: (e) => saveCallsign(e.target.value),
+							placeholder: "PILOT",
+							maxLength: 12,
+							className: "font-display border border-white/25 bg-[#060e1c] px-3 py-2 text-base font-bold tracking-wider text-white outline-none focus:border-sky-400"
+						})]
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "flex flex-wrap items-center gap-2",
+						children: LIVERY_PRESETS.map((preset) => {
+							const active = preset.id === selectedLivery;
+							return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								onClick: () => handleLiveryPick(preset.id),
+								className: `font-display flex items-center gap-1.5 border px-2.5 py-1.5 text-xs font-bold tracking-wider cursor-pointer ${active ? "border-amber-300 bg-amber-400/18 text-white" : "border-white/20 bg-white/5 text-slate-300 hover:border-white/50"}`,
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "inline-block h-3 w-3 border border-black/40",
+									style: { backgroundColor: preset.swatchHex },
+									"aria-hidden": "true"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: preset.callsign })]
+							}, preset.id);
+						})
+					})]
+				}),
+				errorMsg && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+					className: "border border-rose-400/60 bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-200",
+					children: errorMsg
+				}),
+				!room ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex flex-col gap-4 border-t border-white/10 pt-4",
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+							type: "button",
+							onClick: () => onCreateRoom(name || "PILOT", selectedLivery),
+							className: "font-display flex w-full items-center justify-center gap-2 bg-amber-400 px-5 py-3 text-lg font-bold italic tracking-wider text-[#08101d] hover:bg-amber-300 cursor-pointer",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Plus, {
+								className: "h-5 w-5",
+								"aria-hidden": "true"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "CREATE ROOM" })]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center gap-2",
+							children: [
+								/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "h-px flex-1 bg-white/15" }),
+								/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+									className: "font-display text-[11px] font-semibold tracking-[0.22em] text-slate-400",
+									children: "OR JOIN WITH CODE"
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "h-px flex-1 bg-white/15" })
+							]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex gap-2",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+								type: "text",
+								value: codeInput,
+								onChange: (e) => setCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5)),
+								placeholder: "ABCDE",
+								maxLength: 5,
+								"aria-label": "Room code",
+								className: "font-display min-w-0 flex-1 border border-white/25 bg-[#060e1c] px-3 py-2.5 text-center text-xl font-bold tracking-[0.26em] text-amber-300 outline-none placeholder:text-slate-600 focus:border-sky-400"
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								disabled: codeInput.length !== 5,
+								onClick: () => onJoinRoom(codeInput, name || "PILOT", selectedLivery),
+								className: "font-display flex shrink-0 items-center gap-2 border border-sky-400/70 bg-sky-500/20 px-4 py-2.5 text-sm font-bold tracking-[0.16em] text-sky-200 hover:bg-sky-500/35 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(LogIn, {
+									className: "h-4 w-4",
+									"aria-hidden": "true"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "JOIN" })]
+							})]
+						}),
+						connectionStatus === "connecting" && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "text-center text-xs text-slate-400",
+							children: "Connecting to multiplayer server..."
+						})
+					]
+				}) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex flex-col gap-4 border-t border-white/10 pt-4",
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center justify-between gap-2 border border-amber-300/40 bg-amber-400/10 px-4 py-3",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+								className: "font-display text-[10px] font-semibold tracking-[0.22em] text-amber-200",
+								children: "SHARE CODE WITH FRIENDS"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+								className: "font-display text-3xl font-bold tracking-[0.28em] text-amber-300",
+								"data-testid": "room-code",
+								children: room.code
+							})] }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex gap-1.5",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									onClick: copyCode,
+									className: "font-display flex items-center gap-1.5 border border-amber-300/50 bg-[#0a1322] px-3 py-2 text-xs font-bold tracking-wider text-amber-200 hover:bg-amber-400/20 cursor-pointer",
+									children: [copiedCode ? /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "h-3.5 w-3.5" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Copy, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: copiedCode ? "COPIED" : "CODE" })]
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									onClick: copyInviteLink,
+									className: "font-display flex items-center gap-1.5 border border-sky-300/50 bg-[#0a1322] px-3 py-2 text-xs font-bold tracking-wider text-sky-200 hover:bg-sky-400/20 cursor-pointer",
+									children: [copiedLink ? /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "h-3.5 w-3.5" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Link2, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: copiedLink ? "COPIED" : "LINK" })]
+								})]
+							})]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "grid grid-cols-1 gap-2 sm:grid-cols-2",
+							"aria-label": "Room players",
+							children: slots.map((p, idx) => {
+								const preset = p ? LIVERY_PRESETS.find((l) => l.id === p.liveryId) : null;
+								return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: `flex items-center justify-between border px-3 py-2.5 text-sm ${p ? p.id === yourId ? "border-amber-300/60 bg-amber-400/12 text-white" : "border-sky-400/40 bg-sky-500/10 text-slate-100" : "border-dashed border-white/15 bg-white/3 text-slate-500"}`,
+									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "flex items-center gap-2",
+										children: [
+											/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+												className: "font-display text-xs font-bold text-slate-400",
+												children: ["P", idx + 1]
+											}),
+											p && preset && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												className: "inline-block h-3.5 w-1.5",
+												style: { backgroundColor: preset.accentHex },
+												"aria-hidden": "true"
+											}),
+											/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												className: "font-display font-bold tracking-wider",
+												children: p ? p.name : "WAITING FOR FRIEND"
+											})
+										]
+									}), p && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "font-display text-[10px] font-bold tracking-[0.18em] text-amber-300",
+										children: p.isHost ? "HOST" : p.id === yourId ? "YOU" : "FRIEND"
+									})]
+								}, idx);
+							})
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center gap-2.5",
+							children: [isHost ? /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								onClick: onStartRace,
+								"data-testid": "mp-start-btn",
+								className: "font-display flex flex-1 items-center justify-center gap-2 bg-amber-400 px-5 py-3.5 text-lg font-bold italic tracking-wider text-[#08101d] hover:bg-amber-300 cursor-pointer",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Play, {
+									className: "h-5 w-5 fill-[#08101d]",
+									"aria-hidden": "true"
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", { children: [
+									"START RACE (",
+									room.players.length,
+									"/4)"
+								] })]
+							}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+								className: "font-display flex flex-1 items-center justify-center border border-sky-400/35 bg-sky-500/10 px-4 py-3 text-sm font-bold tracking-[0.14em] text-sky-200",
+								children: "WAITING FOR HOST TO START..."
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								type: "button",
+								onClick: onLeaveRoom,
+								className: "font-display border border-white/25 bg-white/5 px-4 py-3.5 text-xs font-bold tracking-[0.16em] text-slate-300 hover:border-rose-400 hover:text-rose-200 cursor-pointer",
+								children: "LEAVE"
+							})]
+						})
+					]
+				})
+			]
+		})
+	});
+}
+// src/components/TitleScreen.tsx
+function TitleScreen({ selectedLivery, bestRaceTime, muted, onSelectLivery, onStart, onOpenMultiplayer, onToggleMute, bannerVisible = false }) {
+	const activePreset = LIVERY_PRESETS.find((l) => l.id === selectedLivery) ?? LIVERY_PRESETS[0];
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+		className: `pointer-events-none fixed inset-0 z-20 flex flex-col justify-between px-5 pb-5 sm:px-8 sm:pb-8 md:px-11 md:pb-11 ${bannerVisible ? "pt-[64px] sm:pt-[72px] md:pt-[78px]" : "pt-5 sm:pt-8 md:pt-11"}`,
+		children: [
+			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "flex items-start justify-between gap-4",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "max-w-lg",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("svg", {
+						viewBox: "0 0 460 124",
+						className: "h-auto w-[280px] sm:w-[370px] md:w-[430px]",
+						role: "img",
+						"aria-label": "MACH FOUR — 4-Jet Fighter Racing",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsx("defs", { children: /* @__PURE__ */ import_jsx_runtime.jsxs("linearGradient", {
+								id: "mfGold",
+								x1: "0%",
+								y1: "0%",
+								x2: "100%",
+								y2: "0%",
+								children: [
+									/* @__PURE__ */ import_jsx_runtime.jsx("stop", {
+										offset: "0%",
+										stopColor: "#fef3c7"
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsx("stop", {
+										offset: "50%",
+										stopColor: "#f59e0b"
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsx("stop", {
+										offset: "100%",
+										stopColor: "#ea580c"
+									})
+								]
+							}) }),
+							/* @__PURE__ */ import_jsx_runtime.jsx("path", {
+								d: "M6 22 L76 4 L52 34 L104 42 L48 52 L60 72 L16 54 Z",
+								fill: "#f59e0b",
+								stroke: "#08101c",
+								strokeWidth: "3",
+								strokeLinejoin: "round"
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("path", {
+								d: "M28 29 L62 17 L48 34 L76 40 L44 45 Z",
+								fill: "#fef3c7",
+								opacity: "0.92"
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("polygon", {
+								points: "88,18 112,18 100,30 76,30",
+								fill: "#38bdf8",
+								stroke: "#08101c",
+								strokeWidth: "2"
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("polygon", {
+								points: "118,18 134,18 122,30 106,30",
+								fill: "#f8fafc",
+								stroke: "#08101c",
+								strokeWidth: "2"
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("text", {
+								x: "108",
+								y: "76",
+								fill: "#f8fafc",
+								stroke: "#07101d",
+								strokeWidth: "9",
+								paintOrder: "stroke fill",
+								fontFamily: "Chakra Petch, sans-serif",
+								fontStyle: "italic",
+								fontWeight: "700",
+								fontSize: "66",
+								letterSpacing: "1",
+								children: "MACH"
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("text", {
+								x: "298",
+								y: "76",
+								fill: "url(#mfGold)",
+								stroke: "#07101d",
+								strokeWidth: "9",
+								paintOrder: "stroke fill",
+								fontFamily: "Chakra Petch, sans-serif",
+								fontStyle: "italic",
+								fontWeight: "700",
+								fontSize: "66",
+								letterSpacing: "1",
+								children: "4"
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("rect", {
+								x: "108",
+								y: "88",
+								width: "232",
+								height: "5",
+								fill: "#f59e0b"
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("text", {
+								x: "108",
+								y: "112",
+								fill: "#fef3c7",
+								stroke: "#07101d",
+								strokeWidth: "4",
+								paintOrder: "stroke fill",
+								fontFamily: "Chakra Petch, sans-serif",
+								fontWeight: "600",
+								fontSize: "16",
+								letterSpacing: "5.5",
+								children: "GRAND PRIX SKY CIRCUIT"
+							})
+						]
+					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "pointer-events-auto mt-5 flex flex-col items-start gap-4",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex flex-wrap items-center gap-4",
+							children: [
+								/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									"data-start": "true",
+									onClick: onStart,
+									className: "font-display group flex items-center gap-3 bg-[#f59e0b] px-9 py-3.5 text-xl font-bold italic tracking-wider text-[#08101d] shadow-[0_10px_30px_rgba(245,158,11,0.45)] transition-transform duration-150 hover:scale-[1.03] hover:bg-[#fbbf24] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#fef3c7] cursor-pointer",
+									style: { clipPath: "polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%)" },
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Play, {
+										className: "h-5 w-5 fill-[#08101d]",
+										"aria-hidden": "true"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "RACE" })]
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+									type: "button",
+									"data-testid": "open-multiplayer-btn",
+									onClick: onOpenMultiplayer,
+									className: "font-display flex items-center gap-2 border border-sky-400/75 bg-[#071426]/86 px-5 py-3.5 text-sm font-bold tracking-[0.14em] text-sky-200 transition-colors hover:border-sky-300 hover:bg-sky-500/25 hover:text-white cursor-pointer",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Users, {
+										className: "h-4 w-4",
+										"aria-hidden": "true"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "PLAY WITH FRIENDS" })]
+								}),
+								bestRaceTime !== null && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "hud-text-shadow flex flex-col",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "font-display text-[11px] font-semibold tracking-[0.22em] text-amber-200/90",
+										children: "BEST TIME"
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "font-display tabular-nums text-xl font-bold text-white",
+										children: formatRaceTime(bestRaceTime)
+									})]
+								})
+							]
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex flex-col items-start gap-1.5",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "inline-flex items-center gap-2 border border-white/20 bg-[#07101d]/76 px-2.5 py-1 text-xs font-semibold tracking-[0.18em] text-slate-100",
+								children: [
+									/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "JET LIVERY" }),
+									/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										"aria-hidden": "true",
+										children: "·"
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+										className: "text-amber-300",
+										children: activePreset.name
+									})
+								]
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+								className: "flex items-center gap-2.5",
+								role: "group",
+								"aria-label": "Choose jet livery",
+								children: LIVERY_PRESETS.map((preset) => {
+									const isActive = preset.id === selectedLivery;
+									return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+										type: "button",
+										onClick: () => onSelectLivery(preset.id),
+										"aria-label": `Select ${preset.name} livery`,
+										"aria-pressed": isActive,
+										className: `font-display flex h-11 min-w-[44px] items-center justify-center gap-1.5 border px-3 text-xs font-bold tracking-wider transition-transform duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 ${isActive ? "scale-105 border-amber-300 bg-[#0a1322]/90 text-white shadow-[0_0_16px_rgba(245,158,11,0.35)]" : "border-white/30 bg-[#0a1322]/62 text-slate-200 hover:border-white/70 hover:bg-[#0a1322]/80"}`,
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+											className: "inline-block h-3.5 w-3.5 border border-black/40",
+											style: { backgroundColor: preset.swatchHex },
+											"aria-hidden": "true"
+										}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+											className: "hidden sm:inline",
+											children: preset.callsign
+										})]
+									}, preset.id);
+								})
+							})]
+						})]
+					})]
+				}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+					type: "button",
+					onClick: onToggleMute,
+					"aria-label": muted ? "Unmute audio" : "Mute audio",
+					className: "pointer-events-auto flex h-11 w-11 items-center justify-center border border-white/25 bg-[#0a1322]/72 text-white transition-colors hover:border-amber-300 hover:text-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 cursor-pointer",
+					children: muted ? /* @__PURE__ */ import_jsx_runtime.jsx(VolumeX, {
+						className: "h-5 w-5",
+						"aria-hidden": "true"
+					}) : /* @__PURE__ */ import_jsx_runtime.jsx(Volume2, {
+						className: "h-5 w-5",
+						"aria-hidden": "true"
+					})
+				})]
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: "pointer-events-none fixed inset-x-0 bottom-0 h-24",
+				style: { background: "linear-gradient(to top, rgba(6, 12, 24, 0.72), transparent)" },
+				"aria-hidden": "true"
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "relative z-10 hud-text-shadow flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs font-medium tracking-[0.14em] text-amber-50/95 sm:text-sm",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "WASD / ARROWS Steer" }),
+					/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						"aria-hidden": "true",
+						children: "·"
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "SPACE Boost" }),
+					/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						"aria-hidden": "true",
+						children: "·"
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "SHIFT Brake" }),
+					/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						"aria-hidden": "true",
+						children: "·"
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Q / E Barrel Roll" }),
+					/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						"aria-hidden": "true",
+						children: "·"
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "C Camera" }),
+					/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						"aria-hidden": "true",
+						children: "·"
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "P Pause" })
+				]
+			})
+		]
+	});
+}
 // node_modules/@capacitor-community/admob/dist/esm/native-ads/native-ad-template.enum.js
 /**
 * Layouts rendered by the native Google Mobile Ads SDK.
@@ -15099,7 +15238,7 @@ var __vitePreload = function preload(baseModule, deps, importerUrl) {
 	});
 };
 var __vitePreloadThunk = (factory, deps, importerUrl) => __vitePreload(factory, deps, importerUrl).then((thunk) => thunk?.());
-var AdMob = registerPlugin("AdMob", { web: () => __vitePreloadThunk(() => import("./web-BAe-7Szn.js").then((m) => () => new m.AdMobWeb()), []) });
+var AdMob = registerPlugin("AdMob", { web: () => __vitePreloadThunk(() => import("./web-B7CZmoRg.js").then((m) => () => new m.AdMobWeb()), []) });
 // src/game/ads.ts
 var ADMOB_CONFIG = {
 	appId: "ca-app-pub-3531041567902231~8618092001",
@@ -57416,137 +57555,6 @@ var MachFourEngine = class {
 		this.draftRingMesh.material.dispose();
 		this.renderer.dispose();
 		if (this.renderer.domElement.parentNode === this.container) this.container.removeChild(this.renderer.domElement);
-	}
-};
-// src/game/multiplayerClient.ts
-var MultiplayerClient = class {
-	constructor(callbacks) {
-		this.ws = null;
-		this.pendingQueue = [];
-		this.closedByUser = false;
-		this.yourId = null;
-		this.yourSlot = 0;
-		this.room = null;
-		this.callbacks = callbacks;
-	}
-	getWsUrl() {
-		if (Capacitor.isNativePlatform()) return null;
-		return `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/ws`;
-	}
-	connect() {
-		if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) return;
-		const wsUrl = this.getWsUrl();
-		if (!wsUrl) {
-			this.callbacks.onStatusChange?.("disconnected");
-			this.callbacks.onError?.("Online multiplayer needs your game server hosted online (e.g. Render free tier). Solo racing works offline inside the APK.");
-			return;
-		}
-		this.closedByUser = false;
-		this.callbacks.onStatusChange?.("connecting");
-		try {
-			const ws = new WebSocket(wsUrl);
-			this.ws = ws;
-			ws.addEventListener("open", () => {
-				this.callbacks.onStatusChange?.("connected");
-				while (this.pendingQueue.length > 0 && ws.readyState === WebSocket.OPEN) {
-					const msg = this.pendingQueue.shift();
-					if (msg) ws.send(JSON.stringify(msg));
-				}
-			});
-			ws.addEventListener("message", (ev) => {
-				try {
-					const msg = JSON.parse(String(ev.data));
-					switch (msg.type) {
-						case "room_joined":
-							this.yourId = msg.yourId;
-							this.yourSlot = msg.yourSlot;
-							this.room = msg.room;
-							this.callbacks.onRoomJoined?.(msg.yourId, msg.yourSlot, msg.room);
-							break;
-						case "room_state":
-							this.room = msg.room;
-							this.callbacks.onRoomState?.(msg.room);
-							break;
-						case "race_start":
-							this.room = msg.room;
-							this.callbacks.onRaceStart?.(msg.room, msg.serverNowMs);
-							break;
-						case "peer_state":
-							this.callbacks.onPeerState?.(msg.peer);
-							break;
-						case "error": this.callbacks.onError?.(msg.message);
-					}
-				} catch {}
-			});
-			ws.addEventListener("close", () => {
-				this.ws = null;
-				this.callbacks.onStatusChange?.("disconnected");
-				if (!this.closedByUser) this.room = null;
-			});
-			ws.addEventListener("error", () => {
-				this.callbacks.onError?.("Could not reach multiplayer server.");
-			});
-		} catch {
-			this.callbacks.onStatusChange?.("disconnected");
-			this.callbacks.onError?.("WebSocket connection failed.");
-		}
-	}
-	send(msg) {
-		if (this.ws && this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg));
-		else {
-			this.pendingQueue.push(msg);
-			this.connect();
-		}
-	}
-	createRoom(name, liveryId) {
-		this.send({
-			type: "create_room",
-			name,
-			liveryId
-		});
-	}
-	joinRoom(code, name, liveryId) {
-		this.send({
-			type: "join_room",
-			code,
-			name,
-			liveryId
-		});
-	}
-	updatePlayer(name, liveryId) {
-		this.send({
-			type: "update_player",
-			name,
-			liveryId
-		});
-	}
-	startRace() {
-		this.send({ type: "start_race" });
-	}
-	sendState(state) {
-		if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
-		this.ws.send(JSON.stringify({
-			type: "state_update",
-			state
-		}));
-	}
-	reportFinished() {
-		this.send({ type: "player_finished" });
-	}
-	rematch() {
-		this.send({ type: "rematch" });
-	}
-	leaveRoom() {
-		if (this.ws && this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ type: "leave_room" }));
-		this.room = null;
-		this.yourId = null;
-		this.pendingQueue = [];
-	}
-	dispose() {
-		this.closedByUser = true;
-		this.leaveRoom();
-		this.ws?.close();
-		this.ws = null;
 	}
 };
 // src/App.tsx

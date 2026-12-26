@@ -16,6 +16,21 @@ export interface MultiplayerCallbacks {
   onError?: (message: string) => void;
 }
 
+export const DEFAULT_NATIVE_MP_SERVER_URL = 'https://mach-four-multiplayer.onrender.com';
+
+function normalizeWsUrl(rawUrl: string): string {
+  let normalized = rawUrl.trim().replace(/\/+$/, '');
+  if (normalized.startsWith('https://')) {
+    normalized = 'wss://' + normalized.slice('https://'.length);
+  } else if (normalized.startsWith('http://')) {
+    normalized = 'ws://' + normalized.slice('http://'.length);
+  }
+  if (!normalized.endsWith('/ws')) {
+    normalized += '/ws';
+  }
+  return normalized;
+}
+
 export class MultiplayerClient {
   private ws: WebSocket | null = null;
   private callbacks: MultiplayerCallbacks;
@@ -30,22 +45,13 @@ export class MultiplayerClient {
     this.callbacks = callbacks;
   }
 
-  private getWsUrl(): string | null {
+  private getWsUrl(): string {
     const customUrl = (import.meta.env.VITE_MP_SERVER_URL as string | undefined)?.trim();
     if (customUrl) {
-      let normalized = customUrl.replace(/\/+$/, '');
-      if (normalized.startsWith('https://')) {
-        normalized = 'wss://' + normalized.slice('https://'.length);
-      } else if (normalized.startsWith('http://')) {
-        normalized = 'ws://' + normalized.slice('http://'.length);
-      }
-      if (!normalized.endsWith('/ws')) {
-        normalized += '/ws';
-      }
-      return normalized;
+      return normalizeWsUrl(customUrl);
     }
     if (Capacitor.isNativePlatform()) {
-      return null;
+      return normalizeWsUrl(DEFAULT_NATIVE_MP_SERVER_URL);
     }
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     return `${proto}//${window.location.host}/ws`;
