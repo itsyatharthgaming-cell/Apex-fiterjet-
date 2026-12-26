@@ -118,6 +118,8 @@ export interface RacerState {
   name: string;
   tailNumber: string;
   isPlayer: boolean;
+  mpSlot?: number;
+  isRemoteHuman?: boolean;
   liveryId: LiveryId;
   accentHex: string;
   aiStyle?: AiStyle;
@@ -290,6 +292,10 @@ export interface HudSnapshot {
   muted: boolean;
   standings: StandingEntry[];
   minimapJets: MinimapJetPoint[];
+  trackName: string;
+  trackSeed: number;
+  minimapPoints: Array<{ x: number; y: number }>;
+  startLinePoint: { x: number; y: number };
   rivalTags: ProjectedRivalTag[];
   bannerText: string | null;
   bannerTone: 'gold' | 'cyan' | 'emerald' | 'red';

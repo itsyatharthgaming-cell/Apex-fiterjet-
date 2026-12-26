@@ -20,7 +20,7 @@ import {
 } from './raceSim';
 import type { MpPeerTelemetry, MpRoomState } from './multiplayerTypes';
 import { createProceduralTextures, type ProceduralTexturePack } from './textures';
-import { CIRCUIT_TRACK } from './track';
+import { createCircuitTrack, generateTrackSeed, type CircuitTrack } from './track';
 import samayBadge from '../assets/images/samay_pilot_badge_1798119131514.jpg';
 import amitabhBadge from '../assets/images/amitabh_pilot_badge_1798119149189.jpg';
 import {
@@ -140,6 +140,7 @@ export class MachFourEngine {
   private isSoftwareGl: boolean;
   private textures: ProceduralTexturePack;
   private world: WorldVisuals;
+  private track: CircuitTrack;
   private audio: RaceAudioEngine;
   private sim: RaceSimState;
   private jets = new Map<string, FighterJetRig>();
@@ -243,7 +244,8 @@ export class MachFourEngine {
       // ignore
     }
 
-    this.sim = createRaceSim(initialLivery, CIRCUIT_TRACK);
+    this.track = createCircuitTrack(generateTrackSeed());
+    this.sim = createRaceSim(initialLivery, this.track);
 
     // Modern Three.js WebGLRenderer with software-WebGL guard
     this.renderer = new THREE.WebGLRenderer({
@@ -286,8 +288,8 @@ export class MachFourEngine {
     // Procedural PBR textures
     this.textures = createProceduralTextures(this.renderer.capabilities.getMaxAnisotropy());
 
-    // Build coastal canyon racing circuit world
-    this.world = buildRaceWorld(this.textures, this.isSoftwareGl);
+    // Build procedural coastal canyon racing circuit world
+    this.world = buildRaceWorld(this.textures, this.isSoftwareGl, this.track);
     this.scene.add(this.world.group);
 
     // Balanced warm/cool 3-point lighting rig (dynamically morphs with altitude biome!)
@@ -565,6 +567,27 @@ export class MachFourEngine {
     if (document.hidden) this.handleBlur();
   };
 
+  private nextUniqueTrackSeed(): number {
+    let seed = generateTrackSeed();
+    let tries = 0;
+    while (seed === this.track.seed && tries < 6) {
+      seed = generateTrackSeed();
+      tries++;
+    }
+    return seed;
+  }
+
+  private loadTrack(seed: number): void {
+    if (this.track.seed === seed) return;
+    this.scene.remove(this.world.group);
+    this.world.dispose();
+    this.track = createCircuitTrack(seed);
+    this.sim.track = this.track;
+    this.world = buildRaceWorld(this.textures, this.isSoftwareGl, this.track);
+    this.scene.add(this.world.group);
+    this.sunKeyLight.position.copy(this.world.sunDir).multiplyScalar(650);
+  }
+
   public startRace(fromUserGesture = false): void {
     if (fromUserGesture) this.audio.unlock();
     this.keys.clear();
@@ -576,9 +599,12 @@ export class MachFourEngine {
     this.calloutTimer = 0;
     this.yellowRingCount = 0;
     this.blueRingCount = 0;
+    this.loadTrack(this.nextUniqueTrackSeed());
     this.lastTimeMs = performance.now();
     resetRace(this.sim, 'playing', this.sim.playerLivery);
+    for (const rig of this.jets.values()) rig.root.visible = true;
     this.syncJetLiveries();
+    this.showBanner(this.track.name, 'cyan', 2.0);
     document.body.dataset.state = 'playing';
     this.callbacks.onPhaseChange('playing');
     this.snapCameraImmediate();
@@ -612,7 +638,9 @@ export class MachFourEngine {
     this.yellowRingCount = 0;
     this.blueRingCount = 0;
     this.stopMultiplayer();
+    this.loadTrack(this.nextUniqueTrackSeed());
     resetRace(this.sim, 'title', this.sim.playerLivery);
+    for (const rig of this.jets.values()) rig.root.visible = true;
     this.syncJetLiveries();
     this.audio.updateEngine(false, 0, 0, false);
     document.body.dataset.state = 'title';
@@ -649,23 +677,41 @@ export class MachFourEngine {
     this.lastTimeMs = performance.now();
 
     const myPlayer = room.players.find((p) => p.slot === yourSlot);
+    if (typeof room.trackSeed === 'number' && room.trackSeed > 0) {
+      this.loadTrack(room.trackSeed);
+    }
     resetRace(this.sim, 'playing', myPlayer?.liveryId ?? this.sim.playerLivery);
 
-    // Map room players directly onto slots 0..3 so friends fly with their chosen callsigns & liveries!
-    for (let slot = 0; slot < this.sim.racers.length; slot++) {
-      const r = this.sim.racers[slot];
-      const mp = room.players.find((p) => p.slot === slot);
-      r.isPlayer = slot === yourSlot;
-      if (mp) {
-        const preset = getLiveryPreset(mp.liveryId);
-        r.name = mp.name;
-        r.liveryId = mp.liveryId;
-        r.accentHex = preset.accentHex;
-        r.tailNumber = preset.tailNumber;
-      }
+    // Human-only multiplayer: keep ONLY friends who actually joined this room (zero AI bots!)
+    const activeRacers = [] as typeof this.sim.racers;
+    const allSlots = this.sim.racers;
+    const activeIds = new Set<string>();
+    const sortedPlayers = [...room.players].sort((a, b) => a.slot - b.slot);
+
+    sortedPlayers.forEach((mp, idx) => {
+      const template = allSlots[mp.slot] ?? allSlots[idx];
+      if (!template) return;
+      const preset = getLiveryPreset(mp.liveryId);
+      template.mpSlot = mp.slot;
+      template.isPlayer = mp.slot === yourSlot;
+      template.isRemoteHuman = mp.slot !== yourSlot;
+      template.name = mp.name;
+      template.liveryId = mp.liveryId;
+      template.accentHex = preset.accentHex;
+      template.tailNumber = preset.tailNumber;
+      template.position = idx + 1;
+      activeRacers.push(template);
+      activeIds.add(template.id);
+    });
+
+    this.sim.racers = activeRacers;
+    for (const [id, rig] of this.jets.entries()) {
+      rig.root.visible = activeIds.has(id);
     }
+
     this.sim.prevPlayerPosition = getPlayerRacer(this.sim).position;
     this.syncJetLiveries();
+    this.showBanner(this.track.name, 'cyan', 2.0);
     document.body.dataset.state = 'playing';
     this.callbacks.onPhaseChange('playing');
     this.snapCameraImmediate();
@@ -680,7 +726,7 @@ export class MachFourEngine {
   public applyMultiplayerRoomResults(room: MpRoomState): void {
     if (!this.mpActive) return;
     for (const p of room.players) {
-      const r = this.sim.racers[p.slot];
+      const r = this.sim.racers.find((x) => x.mpSlot === p.slot);
       if (!r) continue;
       if (p.finished && p.finishTime !== null) {
         r.finished = true;
@@ -1342,7 +1388,7 @@ export class MachFourEngine {
 
     const player = getPlayerRacer(this.sim);
     const minimapJets: MinimapJetPoint[] = this.sim.racers.map((r) => {
-      const mp = CIRCUIT_TRACK.worldToMinimap(r.worldPos);
+      const mp = this.track.worldToMinimap(r.worldPos);
       return {
         id: r.id,
         x: mp.x,
@@ -1364,7 +1410,7 @@ export class MachFourEngine {
       lap: Math.min(TOTAL_LAPS, player.lap),
       totalLaps: TOTAL_LAPS,
       raceTime: this.sim.raceTime,
-      sectorName: getSectorName(player.s, CIRCUIT_TRACK),
+      sectorName: getSectorName(player.s, this.track),
       biomeId: this.currentBiomeId,
       biomeName: activePalette.name,
       biomeAccentHex: activePalette.accentHex,
@@ -1383,6 +1429,10 @@ export class MachFourEngine {
       muted: this.audio.isMuted(),
       standings: buildStandings(this.sim),
       minimapJets,
+      trackName: this.track.name,
+      trackSeed: this.track.seed,
+      minimapPoints: this.track.minimapPoints,
+      startLinePoint: this.track.startLinePoint,
       rivalTags: this.buildProjectedRivalTags(),
       bannerText: this.bannerTimer > 0 ? this.bannerText : null,
       bannerTone: this.bannerTone,
@@ -1462,7 +1512,7 @@ export class MachFourEngine {
       if (this.mpActive && this.sim.phase === 'playing') {
         const lerpK = 1 - Math.exp(-12 * dt);
         for (const [slot, peer] of this.remotePeers.entries()) {
-          const r = this.sim.racers[slot];
+          const r = this.sim.racers.find((x) => x.mpSlot === slot);
           if (!r || r.isPlayer) continue;
           r.s = peer.s;
           r.lap = peer.lap;
@@ -1479,7 +1529,7 @@ export class MachFourEngine {
             r.finished = true;
             r.finishTime = peer.finishTime;
           }
-          syncRacerWorldTransform(r, CIRCUIT_TRACK);
+          syncRacerWorldTransform(r, this.track);
         }
 
         this.mpStateSendAccum += dt;
@@ -1504,7 +1554,7 @@ export class MachFourEngine {
       }
 
       // Dynamic altitude + track-driven Biome Morphing!
-      const frameT = player.s / CIRCUIT_TRACK.totalLength;
+      const frameT = player.s / this.track.totalLength;
       const bw = computeBiomeState(frameT, player.worldPos.y);
       this.world.applyBiomeBlend(bw, dt);
       (this.scene.background as THREE.Color).copy(this.world.fogColor);

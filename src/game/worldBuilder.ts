@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BIOME_ORDER, BIOME_PALETTES, type BiomeWeights } from './biomes';
-import { CIRCUIT_TRACK, TRACK_HALF_WIDTH } from './track';
+import { CIRCUIT_TRACK, TRACK_HALF_WIDTH, type CircuitTrack } from './track';
 import type { ProceduralTexturePack } from './textures';
 
 export interface AnimatedGateVisual {
@@ -47,10 +47,27 @@ const _cRim = new THREE.Color();
 const _cCloud = new THREE.Color();
 const _cPart = new THREE.Color();
 
-export function buildRaceWorld(textures: ProceduralTexturePack, isSoftwareGl: boolean): WorldVisuals {
+export function buildRaceWorld(
+  textures: ProceduralTexturePack,
+  isSoftwareGl: boolean,
+  track: CircuitTrack = CIRCUIT_TRACK
+): WorldVisuals {
   const group = new THREE.Group();
   const disposableGeos: THREE.BufferGeometry[] = [];
   const disposableMats: THREE.Material[] = [];
+
+  // Deterministic PRNG per track seed so scenery stays consistent for every multiplayer player
+  let rngState = ((track.seed ^ 0xa53a9e1b) >>> 0) || 1;
+  const rand = (): number => {
+    rngState = (rngState + 0x6d2b79f5) >>> 0;
+    let r = Math.imul(rngState ^ (rngState >>> 15), 1 | rngState);
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+
+  const trackCenterX = (track.bounds.minX + track.bounds.maxX) * 0.5;
+  const trackCenterZ = (track.bounds.minZ + track.bounds.maxZ) * 0.5;
+  const trackSpan = Math.max(track.bounds.maxX - track.bounds.minX, track.bounds.maxZ - track.bounds.minZ);
 
   const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
     disposableGeos.push(g);
@@ -76,8 +93,8 @@ export function buildRaceWorld(textures: ProceduralTexturePack, isSoftwareGl: bo
       let closestDist = Infinity;
       let cx = 0;
       let cz = 0;
-      for (let i = 0; i < CIRCUIT_TRACK.frames.length; i += 2) {
-        const f = CIRCUIT_TRACK.frames[i];
+      for (let i = 0; i < track.frames.length; i += 2) {
+        const f = track.frames[i];
         const dx = px - f.pos.x;
         const dz = pz - f.pos.z;
         const d = Math.hypot(dx, dz);
@@ -284,8 +301,8 @@ export function buildRaceWorld(textures: ProceduralTexturePack, isSoftwareGl: bo
   const leftCurvePts: THREE.Vector3[] = [];
   const rightCurvePts: THREE.Vector3[] = [];
   const centerPts: THREE.Vector3[] = [];
-  for (let i = 0; i < CIRCUIT_TRACK.frames.length; i += 3) {
-    const f = CIRCUIT_TRACK.frames[i];
+  for (let i = 0; i < track.frames.length; i += 3) {
+    const f = track.frames[i];
     leftCurvePts.push(
       new THREE.Vector3(
         f.pos.x - f.right.x * (TRACK_HALF_WIDTH + 6) - f.up.x * 20,
@@ -329,8 +346,8 @@ export function buildRaceWorld(textures: ProceduralTexturePack, isSoftwareGl: bo
   const deckSegs = 180;
   const deckHalfW = TRACK_HALF_WIDTH - 4;
   for (let i = 0; i <= deckSegs; i++) {
-    const s = (i / deckSegs) * CIRCUIT_TRACK.totalLength;
-    const f = CIRCUIT_TRACK.sampleAtS(s);
+    const s = (i / deckSegs) * track.totalLength;
+    const f = track.sampleAtS(s);
     const lx = f.pos.x - f.right.x * deckHalfW - f.up.x * 20;
     const ly = f.pos.y - f.right.y * deckHalfW - f.up.y * 20;
     const lz = f.pos.z - f.right.z * deckHalfW - f.up.z * 20;
@@ -377,14 +394,14 @@ export function buildRaceWorld(textures: ProceduralTexturePack, isSoftwareGl: bo
       depthWrite: false,
     })
   );
-  const finCount = Math.floor(CIRCUIT_TRACK.frames.length / 4) * 2;
+  const finCount = Math.floor(track.frames.length / 4) * 2;
   const finInst = new THREE.InstancedMesh(finGeo, finMat, finCount);
   const finDummy = new THREE.Object3D();
   const finCol = new THREE.Color();
   const finLook = new THREE.Vector3();
   let fIdx = 0;
-  for (let i = 0; i < CIRCUIT_TRACK.frames.length && fIdx + 1 < finCount; i += 4) {
-    const f = CIRCUIT_TRACK.frames[i];
+  for (let i = 0; i < track.frames.length && fIdx + 1 < finCount; i += 4) {
+    const f = track.frames[i];
     for (const side of [-1, 1]) {
       finDummy.position.set(
         f.pos.x + f.right.x * side * (TRACK_HALF_WIDTH + 6) - f.up.x * 16,
@@ -424,8 +441,8 @@ export function buildRaceWorld(textures: ProceduralTexturePack, isSoftwareGl: bo
   const dummy = new THREE.Object3D();
   const matTarget = new THREE.Vector3();
   let cIdx = 0;
-  for (let i = 0; i < CIRCUIT_TRACK.frames.length && cIdx < 42; i += 8) {
-    const f = CIRCUIT_TRACK.frames[i];
+  for (let i = 0; i < track.frames.length && cIdx < 42; i += 8) {
+    const f = track.frames[i];
     if (Math.abs(f.curvature) < 0.012) continue;
     const outerSign = f.curvature > 0 ? -1 : 1;
     dummy.position.set(
@@ -482,8 +499,8 @@ export function buildRaceWorld(textures: ProceduralTexturePack, isSoftwareGl: bo
 
   const forwardVec = new THREE.Vector3();
 
-  for (const g of CIRCUIT_TRACK.gates) {
-    const f = CIRCUIT_TRACK.sampleAtS(g.s);
+  for (const g of track.gates) {
+    const f = track.sampleAtS(g.s);
     const gateGroup = new THREE.Group();
     gateGroup.position.set(
       f.pos.x + f.right.x * g.offsetX + f.up.x * g.offsetY,
@@ -608,28 +625,22 @@ export function buildRaceWorld(textures: ProceduralTexturePack, isSoftwareGl: bo
   const roofBeaconMat = trackMat(new THREE.MeshBasicMaterial({ color: '#ff4d4f' }));
   const roofBeaconGeo = trackGeo(new THREE.SphereGeometry(1.7, 8, 8));
 
-  const towerPositions: Array<{ x: number; z: number; w: number; d: number; h: number; spire: boolean }> = [
-    { x: -195, z: -260, w: 48, d: 46, h: 175, spire: true },
-    { x: -245, z: -450, w: 58, d: 52, h: 225, spire: false },
-    { x: -215, z: -640, w: 46, d: 48, h: 155, spire: true },
-    { x: -325, z: -320, w: 54, d: 52, h: 140, spire: false },
-    { x: -310, z: -560, w: 62, d: 58, h: 185, spire: false },
-    { x: 205, z: -220, w: 48, d: 44, h: 192, spire: true },
-    { x: 270, z: -410, w: 56, d: 54, h: 245, spire: true },
-    { x: 340, z: -560, w: 48, d: 48, h: 162, spire: false },
-    { x: 255, z: -110, w: 44, d: 44, h: 122, spire: false },
-    { x: 305, z: -835, w: 54, d: 54, h: 275, spire: true },
-    { x: 565, z: -1135, w: 60, d: 56, h: 262, spire: true },
-    { x: 255, z: -1160, w: 50, d: 54, h: 198, spire: false },
-    { x: 675, z: -780, w: 48, d: 48, h: 178, spire: false },
-    { x: 485, z: -690, w: 52, d: 48, h: 148, spire: false },
-    { x: -460, z: -890, w: 88, d: 82, h: 235, spire: false },
-    { x: -610, z: -710, w: 74, d: 74, h: 180, spire: true },
-    { x: -370, z: -1020, w: 70, d: 70, h: 278, spire: true },
-    { x: 110, z: -1360, w: 86, d: 74, h: 298, spire: true },
-    { x: 910, z: -1220, w: 78, d: 78, h: 222, spire: false },
-    { x: -560, z: 240, w: 66, d: 66, h: 195, spire: true },
-  ];
+  const towerPositions: Array<{ x: number; z: number; w: number; d: number; h: number; spire: boolean }> = [];
+  // Frame Sector 1 (Harbor skyline) and Sector 4 return approach with dramatic glass skyscrapers
+  for (let i = 0; i < 20; i++) {
+    const sectorT = i < 14 ? 0.02 + (i / 14) * 0.25 : 0.84 + ((i - 14) / 6) * 0.14;
+    const f = track.sampleAtS(track.totalLength * sectorT);
+    const side = i % 2 === 0 ? -1 : 1;
+    const lateral = TRACK_HALF_WIDTH + 125 + rand() * 175 + (i % 3) * 35;
+    towerPositions.push({
+      x: f.pos.x + f.right.x * side * lateral,
+      z: f.pos.z + f.right.z * side * lateral,
+      w: 46 + rand() * 34,
+      d: 44 + rand() * 32,
+      h: 135 + rand() * 155,
+      spire: i % 2 === 0 || rand() > 0.55,
+    });
+  }
 
   const towerInst = new THREE.InstancedMesh(towerGeo, towerMat, towerPositions.length);
   const beaconColor = new THREE.Color();
@@ -695,31 +706,40 @@ export function buildRaceWorld(textures: ProceduralTexturePack, isSoftwareGl: bo
     })
   );
 
-  const cliffData = [
-    // East coast Forest & Desert canyon peaks
-    { x: 1180, z: -640, r: 215, h: 210, tint: '#3d634d' }, // Forested
-    { x: 1210, z: -310, r: 245, h: 265, tint: '#345845' }, // Forested
-    { x: 1150, z: 40, r: 210, h: 195, tint: '#b55f3c' }, // Desert mesa edge
-    { x: 960, z: 440, r: 255, h: 280, tint: '#a64d32' }, // Desert canyon
-    { x: 740, z: 760, r: 270, h: 310, tint: '#3f262e' }, // Volcanic ridge
-    // Inner bay islands
-    { x: 520, z: -260, r: 125, h: 135, tint: '#385d47' },
-    { x: 460, z: 95, r: 145, h: 162, tint: '#a95838' },
-    { x: 310, z: 220, r: 95, h: 92, tint: '#3a5e4a' },
-    // Volcanic Summit peaks beneath Sector 4 dive
-    { x: 250, z: 960, r: 320, h: 340, tint: '#2a1c24' },
-    { x: -180, z: 940, r: 300, h: 310, tint: '#311e26' },
-    { x: -580, z: 620, r: 270, h: 260, tint: '#462a2a' },
-    { x: -590, z: 180, r: 215, h: 185, tint: '#5a4942' },
-    { x: -490, z: -210, r: 175, h: 155, tint: '#4b5c50' },
-    // Far dramatic horizon silhouettes
-    { x: 1480, z: -1200, r: 420, h: 390, tint: '#46585c' },
-    { x: 1620, z: 580, r: 460, h: 430, tint: '#7b4330' },
-    { x: -1180, z: 920, r: 430, h: 380, tint: '#38222d' },
-    { x: -1220, z: -450, r: 390, h: 330, tint: '#394f4d' },
-    { x: 260, z: -1950, r: 520, h: 360, tint: '#4c576b' },
-    { x: -940, z: -1580, r: 450, h: 335, tint: '#4b5266' },
+  const cliffData: Array<{ x: number; z: number; r: number; h: number; tint: string }> = [];
+  const biomeCliffTints = [
+    ['#3d634d', '#345845', '#385d47'], // Forest peaks
+    ['#b55f3c', '#a64d32', '#9e5034'], // Desert mesas
+    ['#3f262e', '#2a1c24', '#311e26'], // Volcanic ridges
   ];
+  for (let i = 0; i < 13; i++) {
+    const tFrac = 0.25 + (i / 13) * 0.68;
+    const f = track.sampleAtS(track.totalLength * tFrac);
+    const side = i % 2 === 0 ? 1 : -1;
+    const r = 135 + rand() * 145;
+    const lateral = TRACK_HALF_WIDTH + r + 85 + rand() * 150;
+    const bIdx = tFrac < 0.47 ? 0 : tFrac < 0.7 ? 1 : 2;
+    const tintList = biomeCliffTints[bIdx];
+    cliffData.push({
+      x: f.pos.x + f.right.x * side * lateral,
+      z: f.pos.z + f.right.z * side * lateral,
+      r,
+      h: 155 + rand() * 175,
+      tint: tintList[i % tintList.length],
+    });
+  }
+  // Dramatic distant horizon silhouettes framing the full track bounds
+  for (let i = 0; i < 6; i++) {
+    const ang = (i / 6) * Math.PI * 2 + rand() * 0.35;
+    const dist = trackSpan * 0.68 + 180 + rand() * 240;
+    cliffData.push({
+      x: trackCenterX + Math.cos(ang) * dist,
+      z: trackCenterZ + Math.sin(ang) * dist,
+      r: 360 + rand() * 160,
+      h: 310 + rand() * 130,
+      tint: ['#46585c', '#7b4330', '#38222d', '#394f4d', '#4c576b', '#4b5266'][i],
+    });
+  }
 
   const cliffInst = new THREE.InstancedMesh(cliffGeo, cliffMat, cliffData.length);
   const cCol = new THREE.Color();
@@ -751,12 +771,19 @@ export function buildRaceWorld(textures: ProceduralTexturePack, isSoftwareGl: bo
       flatShading: true,
     })
   );
-  const forestCenters = [
-    { x: 1090, z: -610, y: 18, r: 120, n: 26 },
-    { x: 1120, z: -340, y: 24, r: 140, n: 30 },
-    { x: 520, z: -260, y: 36, r: 78, n: 18 },
-    { x: 310, z: 220, y: 26, r: 58, n: 12 },
-  ];
+  const forestCenters = [0.27, 0.34, 0.41, 0.46].map((tf, idx) => {
+    const f = track.sampleAtS(track.totalLength * tf);
+    const side = idx % 2 === 0 ? 1 : -1;
+    const rad = 68 + (idx % 2) * 52;
+    const lat = TRACK_HALF_WIDTH + rad + 65;
+    return {
+      x: f.pos.x + f.right.x * side * lat,
+      z: f.pos.z + f.right.z * side * lat,
+      y: 18 + (idx % 3) * 8,
+      r: rad,
+      n: 16 + (idx % 2) * 10,
+    };
+  });
   const totalTrees = forestCenters.reduce((sum, fc) => sum + fc.n, 0);
   const treeInst = new THREE.InstancedMesh(treeConeGeo, treeMat, totalTrees);
   let tIdx = 0;
@@ -794,7 +821,7 @@ export function buildRaceWorld(textures: ProceduralTexturePack, isSoftwareGl: bo
   );
   // Natural red-rock canyon arch framing Sector 3 climb (high clear over flight path)
   const archGroup = new THREE.Group();
-  const archFrame = CIRCUIT_TRACK.sampleAtS(CIRCUIT_TRACK.totalLength * 0.58);
+  const archFrame = track.sampleAtS(track.totalLength * 0.58);
   archGroup.position.set(archFrame.pos.x, 0, archFrame.pos.z);
   const archLook = new THREE.Vector3(
     archFrame.pos.x + archFrame.tangent.x * 20,
@@ -816,9 +843,10 @@ export function buildRaceWorld(textures: ProceduralTexturePack, isSoftwareGl: bo
       opacity: 0.85,
     })
   );
+  const lavaFrame = track.sampleAtS(track.totalLength * 0.8);
   const lavaPool = new THREE.Mesh(trackGeo(new THREE.CircleGeometry(185, 32)), lavaMat);
   lavaPool.rotation.x = -Math.PI / 2;
-  lavaPool.position.set(220, 4.5, 650);
+  lavaPool.position.set(lavaFrame.pos.x, 4.5, lavaFrame.pos.z);
   group.add(lavaPool);
 
   const lavaGlowSprite = new THREE.Sprite(
@@ -833,7 +861,7 @@ export function buildRaceWorld(textures: ProceduralTexturePack, isSoftwareGl: bo
       })
     )
   );
-  lavaGlowSprite.position.set(220, 45, 650);
+  lavaGlowSprite.position.set(lavaFrame.pos.x, 45, lavaFrame.pos.z);
   lavaGlowSprite.scale.set(520, 260, 1);
   group.add(lavaGlowSprite);
 
@@ -851,13 +879,16 @@ export function buildRaceWorld(textures: ProceduralTexturePack, isSoftwareGl: bo
   const mastGeo = trackGeo(new THREE.CylinderGeometry(2.2, 4.2, 130, 8));
   const hubGeo = trackGeo(new THREE.SphereGeometry(3.2, 10, 8));
 
-  const turbineCoords = [
-    { x: 760, z: -20, y: 0 },
-    { x: 840, z: 360, y: 0 },
-    { x: 1080, z: 160, y: 0 },
-    { x: 650, z: 260, y: 0 },
-    { x: -390, z: -40, y: 0 },
-  ];
+  const turbineCoords = [0.36, 0.44, 0.51, 0.62, 0.91].map((tf, idx) => {
+    const f = track.sampleAtS(track.totalLength * tf);
+    const side = idx % 2 === 0 ? 1 : -1;
+    const lat = TRACK_HALF_WIDTH + 110 + (idx % 3) * 45;
+    return {
+      x: f.pos.x + f.right.x * side * lat,
+      z: f.pos.z + f.right.z * side * lat,
+      y: 0,
+    };
+  });
   turbineCoords.forEach((tc, idx) => {
     const safe = pushOutsideTrack(tc.x, tc.z, 40, 44);
     const tGroup = new THREE.Group();
@@ -883,9 +914,15 @@ export function buildRaceWorld(textures: ProceduralTexturePack, isSoftwareGl: bo
 
   // --- 12. Iconic Cable-Stayed Suspension Bridge (positioned safely clear of track) ---
   const bridgeGroup = new THREE.Group();
-  const safeBridge = pushOutsideTrack(660, -860, 195, 58);
+  const bridgeAnchor = track.sampleAtS(track.totalLength * 0.16);
+  const safeBridge = pushOutsideTrack(
+    bridgeAnchor.pos.x + bridgeAnchor.right.x * 290,
+    bridgeAnchor.pos.z + bridgeAnchor.right.z * 290,
+    195,
+    58
+  );
   bridgeGroup.position.set(safeBridge.x, 26, safeBridge.z);
-  bridgeGroup.rotation.y = 0.85;
+  bridgeGroup.rotation.y = Math.atan2(bridgeAnchor.tangent.x, bridgeAnchor.tangent.z) + 0.35;
   const bridgeDeck = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(420, 4.5, 22)), metalFrameMat);
   bridgeGroup.add(bridgeDeck);
   const deckPylonGeo = trackGeo(new THREE.BoxGeometry(7, 175, 7));
@@ -906,9 +943,11 @@ export function buildRaceWorld(textures: ProceduralTexturePack, isSoftwareGl: bo
   const blimpBodyGeo = trackGeo(new THREE.SphereGeometry(12, 16, 12));
   const blimpMat = trackMat(new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.42, metalness: 0.16 }));
   const blimpStripeMat = trackMat(new THREE.MeshBasicMaterial({ color: '#f59e0b' }));
+  const blimpA = track.sampleAtS(track.totalLength * 0.1);
+  const blimpB = track.sampleAtS(track.totalLength * 0.72);
   [
-    { x: -135, y: 155, z: -320, rot: 0.25 },
-    { x: 420, y: 245, z: 480, rot: -1.1 },
+    { x: blimpA.pos.x - blimpA.right.x * 130, y: Math.max(150, blimpA.pos.y + 88), z: blimpA.pos.z - blimpA.right.z * 130, rot: 0.25 },
+    { x: blimpB.pos.x + blimpB.right.x * 145, y: Math.max(210, blimpB.pos.y + 92), z: blimpB.pos.z + blimpB.right.z * 145, rot: -1.1 },
   ].forEach((bp, idx) => {
     const bg = new THREE.Group();
     bg.position.set(bp.x, bp.y, bp.z);
@@ -961,8 +1000,8 @@ export function buildRaceWorld(textures: ProceduralTexturePack, isSoftwareGl: bo
   for (let i = 0; i < cloudCount; i++) {
     const angle = (i / cloudCount) * Math.PI * 2 + (i % 5) * 0.17;
     const dist = 680 + (i % 5) * 290 + ((i * 83) % 340);
-    const cx = Math.cos(angle) * dist + 250;
-    const cz = Math.sin(angle) * dist - 220;
+    const cx = Math.cos(angle) * dist + trackCenterX;
+    const cz = Math.sin(angle) * dist + trackCenterZ;
     const cy = 235 + (i % 4) * 62 + Math.sin(i * 1.7) * 28;
     const sp = new THREE.Sprite(skyCloudMat);
     sp.position.set(cx, cy, cz);
@@ -972,8 +1011,8 @@ export function buildRaceWorld(textures: ProceduralTexturePack, isSoftwareGl: bo
 
   // Lush track-framing cloud banks beneath & flanking the sky circuit with far lower overdraw
   const trackCloudStep = 15;
-  for (let i = 0; i < CIRCUIT_TRACK.frames.length; i += trackCloudStep) {
-    const f = CIRCUIT_TRACK.frames[i];
+  for (let i = 0; i < track.frames.length; i += trackCloudStep) {
+    const f = track.frames[i];
     const side = (i / trackCloudStep) % 2 === 0 ? -1 : 1;
     const underCloud = new THREE.Sprite(underCloudMat);
     underCloud.position.set(
@@ -999,7 +1038,7 @@ export function buildRaceWorld(textures: ProceduralTexturePack, isSoftwareGl: bo
 
   // --- 15. Colossal Rotating Celestial Orbital Mega-Ring (Jaw-Dropping Landmark!) ---
   const orbitalGroup = new THREE.Group();
-  orbitalGroup.position.set(340, 560, -260);
+  orbitalGroup.position.set(trackCenterX, 560, trackCenterZ);
   orbitalGroup.rotation.set(0.55, 0.22, -0.18);
   const orbOuterMat = trackMat(
     new THREE.MeshBasicMaterial({
@@ -1049,8 +1088,8 @@ export function buildRaceWorld(textures: ProceduralTexturePack, isSoftwareGl: bo
   for (let b = 0; b < 3; b++) {
     const pts: THREE.Vector3[] = [];
     const baseAngle = -0.9 + b * 1.15;
-    const bx = Math.cos(baseAngle) * 1450 + 260;
-    const bz = Math.sin(baseAngle) * 1450 - 300;
+    const bx = Math.cos(baseAngle) * 1450 + trackCenterX;
+    const bz = Math.sin(baseAngle) * 1450 + trackCenterZ;
     let cx = bx;
     let cz = bz;
     for (let s = 0; s <= 9; s++) {

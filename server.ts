@@ -45,6 +45,7 @@ interface RoomRecord {
   hostId: string;
   clients: Map<string, ClientRecord>;
   raceStartMs: number | null;
+  trackSeed: number;
   createdAtMs: number;
 }
 
@@ -102,6 +103,7 @@ function serializeRoom(room: RoomRecord): MpRoomState {
     phase: room.phase,
     players,
     raceStartMs: room.raceStartMs,
+    trackSeed: room.trackSeed,
   };
 }
 
@@ -219,6 +221,7 @@ async function startServer(): Promise<void> {
             hostId: client.id,
             clients: new Map([[client.id, client]]),
             raceStartMs: null,
+            trackSeed: randomInt(1000, 999000),
             createdAtMs: now,
           };
           rooms.set(code, room);
@@ -283,6 +286,7 @@ async function startServer(): Promise<void> {
           if (!room || room.hostId !== client.id || room.phase !== 'lobby') return;
           room.phase = 'playing';
           room.raceStartMs = Date.now() + 3000; // synchronized 3-second real countdown
+          room.trackSeed = randomInt(1000, 999000); // fresh random track every multiplayer race!
           for (const c of room.clients.values()) {
             c.finished = false;
             c.finishTime = null;
@@ -341,6 +345,7 @@ async function startServer(): Promise<void> {
           if (!room || room.hostId !== client.id) return;
           room.phase = 'lobby';
           room.raceStartMs = null;
+          room.trackSeed = randomInt(1000, 999000);
           for (const c of room.clients.values()) {
             c.finished = false;
             c.finishTime = null;

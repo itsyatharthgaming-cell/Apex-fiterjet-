@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CIRCUIT_TRACK, TRACK_HALF_WIDTH } from './track';
+import { CIRCUIT_TRACK, createCircuitTrack, TRACK_HALF_WIDTH } from './track';
 import {
   BARREL_ROLL_COOLDOWN,
   buildStandings,
@@ -187,4 +187,32 @@ test('real wall-clock timing drives clock accurately and ranks standings strictl
   assert.equal(standings[0].position, 1);
   assert.ok(Math.abs(standings[1].gapSeconds - 0.3) < 0.001);
   assert.equal(standings[0].displayTime, 71.8);
+});
+
+test('procedural track generator creates distinct closed circuits across seeds', () => {
+  const seeds = [10421, 55892, 91304, 241990, 482011, 773128];
+  const tracks = seeds.map((s) => createCircuitTrack(s));
+
+  const lengths = new Set(tracks.map((t) => Math.round(t.totalLength)));
+  const names = new Set(tracks.map((t) => t.name));
+  const archetypes = new Set(tracks.map((t) => t.archetype));
+
+  assert.ok(lengths.size === seeds.length, 'Each seed should produce a unique track length');
+  assert.ok(names.size >= seeds.length - 1, 'Tracks should get distinct names');
+  assert.ok(archetypes.size >= 3, 'Seeds should hit multiple distinct circuit archetypes');
+
+  for (const t of tracks) {
+    const f0 = t.sampleAtS(0);
+    const fEnd = t.sampleAtS(t.totalLength - 0.001);
+    const seam = Math.hypot(f0.pos.x - fEnd.pos.x, f0.pos.y - fEnd.pos.y, f0.pos.z - fEnd.pos.z);
+    assert.ok(seam < 1.5, `Seed ${t.seed} seam too wide: ${seam}`);
+    assert.ok(t.totalLength > 3200, `Seed ${t.seed} track too short: ${t.totalLength}`);
+    assert.equal(t.gates.length, 16, 'Each circuit should have 1 start + 15 racing rings');
+    for (const f of t.frames) {
+      assert.ok(f.pos.y >= 50, `Seed ${t.seed} dipped too low over water: y=${f.pos.y}`);
+      assert.ok(Number.isFinite(f.pos.x) && Number.isFinite(f.pos.z));
+    }
+    assert.ok(t.startLinePoint.x >= 0 && t.startLinePoint.x <= 1);
+    assert.ok(t.startLinePoint.y >= 0 && t.startLinePoint.y <= 1);
+  }
 });

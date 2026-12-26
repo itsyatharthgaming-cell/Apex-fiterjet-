@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, Pause, RotateCcw, Volume2, VolumeX, Flame, Wind } from 'lucide-react';
 import { formatRaceTime } from '../game/raceSim';
-import { CIRCUIT_TRACK } from '../game/track';
 import type { HudSnapshot } from '../game/types';
 
 interface GameHudProps {
@@ -14,6 +13,7 @@ interface GameHudProps {
   onTouchBoost: (active: boolean) => void;
   onTouchBrake: (active: boolean) => void;
   onTriggerRoll: (dir: -1 | 1) => void;
+  bannerVisible?: boolean;
 }
 
 const BANNER_COLOR_MAP = {
@@ -22,19 +22,6 @@ const BANNER_COLOR_MAP = {
   emerald: 'text-emerald-300',
   red: 'text-rose-400',
 };
-
-// Precompute static SVG path for circuit minimap
-const MINIMAP_PATH = (() => {
-  const pts = CIRCUIT_TRACK.minimapPoints;
-  if (!pts.length) return '';
-  return (
-    pts
-      .map((p, i) => `${i === 0 ? 'M' : 'L'} ${(p.x * 100).toFixed(1)} ${(p.y * 100).toFixed(1)}`)
-      .join(' ') + ' Z'
-  );
-})();
-
-const START_LINE_PT = CIRCUIT_TRACK.worldToMinimap(CIRCUIT_TRACK.frames[0].pos);
 
 export function GameHud({
   hud,
@@ -46,6 +33,7 @@ export function GameHud({
   onTouchBoost,
   onTouchBrake,
   onTriggerRoll,
+  bannerVisible = false,
 }: GameHudProps) {
   // Trailing ghost boost bar for crisp visual feedback
   const [ghostBoost, setGhostBoost] = useState(hud.boostEnergy);
@@ -95,6 +83,15 @@ export function GameHud({
   const machStr = hud.mach.toFixed(2);
   const boostPct = Math.max(0, Math.min(100, hud.boostEnergy));
   const ghostPct = Math.max(boostPct, Math.min(100, ghostBoost));
+  const minimapPath = useMemo(() => {
+    const pts = hud.minimapPoints;
+    if (!pts.length) return '';
+    return (
+      pts
+        .map((p, i) => `${i === 0 ? 'M' : 'L'} ${(p.x * 100).toFixed(1)} ${(p.y * 100).toFixed(1)}`)
+        .join(' ') + ' Z'
+    );
+  }, [hud.trackSeed, hud.minimapPoints]);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-10 overflow-hidden">
@@ -154,9 +151,9 @@ export function GameHud({
       {!hud.countdownActive && hud.bannerText && (
         <div
           key={`bn-${hud.bannerSeq}`}
-          className={`animate-banner-pop font-display hud-stroke absolute left-1/2 top-[17%] whitespace-nowrap text-center text-3xl font-bold italic tracking-wider sm:text-5xl ${
-            BANNER_COLOR_MAP[hud.bannerTone]
-          }`}
+          className={`animate-banner-pop font-display hud-stroke absolute left-1/2 whitespace-nowrap text-center text-3xl font-bold italic tracking-wider sm:text-5xl ${
+            bannerVisible ? 'top-[22%]' : 'top-[17%]'
+          } ${BANNER_COLOR_MAP[hud.bannerTone]}`}
           aria-live="polite"
         >
           {hud.bannerText}
@@ -224,7 +221,11 @@ export function GameHud({
       )}
 
       {/* Top-Left Cluster: Position, Lap, Timer & Live 4-Jet Standings Strip */}
-      <div className="absolute left-4 top-4 flex flex-col gap-2 sm:left-6 sm:top-5">
+      <div
+        className={`absolute left-4 flex flex-col gap-2 sm:left-6 ${
+          bannerVisible ? 'top-[62px] sm:top-[66px]' : 'top-4 sm:top-5'
+        }`}
+      >
         <div className="flex items-end gap-4">
           <div className="flex items-baseline">
             <span
@@ -303,7 +304,11 @@ export function GameHud({
       </div>
 
       {/* Top-Right Cluster: Utility Buttons + Live Circuit Minimap */}
-      <div className="absolute right-4 top-4 flex flex-col items-end gap-2.5 sm:right-6 sm:top-5">
+      <div
+        className={`absolute right-4 flex flex-col items-end gap-2.5 sm:right-6 ${
+          bannerVisible ? 'top-[62px] sm:top-[66px]' : 'top-4 sm:top-5'
+        }`}
+      >
         <div className="pointer-events-auto flex items-center gap-1.5">
           <button
             type="button"
@@ -360,32 +365,40 @@ export function GameHud({
         </div>
 
         {/* Live 3D Circuit Minimap showing all 4 jets */}
-        <div
-          className="hidden h-28 w-28 border border-white/20 bg-[#07111f]/68 p-1.5 sm:block md:h-32 md:w-32"
-          aria-label="Circuit minimap"
-        >
-          <svg viewBox="0 0 100 100" className="h-full w-full">
-            <path d={MINIMAP_PATH} fill="none" stroke="rgba(148,163,184,0.35)" strokeWidth="5.5" strokeLinejoin="round" />
-            <path d={MINIMAP_PATH} fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="1.6" strokeLinejoin="round" />
-            <circle
-              cx={START_LINE_PT.x * 100}
-              cy={START_LINE_PT.y * 100}
-              r="2.8"
-              fill="#fbbf24"
-              stroke="#07111f"
-              strokeWidth="1"
-            />
-            {hud.minimapJets.map((jet) => (
-              <g key={jet.id} transform={`translate(${jet.x * 100}, ${jet.y * 100})`}>
-                <circle
-                  r={jet.isPlayer ? 4.4 : 3.1}
-                  fill={jet.color}
-                  stroke={jet.isPlayer ? '#ffffff' : '#07111f'}
-                  strokeWidth={jet.isPlayer ? 1.5 : 0.9}
-                />
-              </g>
-            ))}
-          </svg>
+        <div className="hidden flex-col items-end gap-1 sm:flex">
+          <div
+            className="h-28 w-28 border border-white/20 bg-[#07111f]/68 p-1.5 md:h-32 md:w-32"
+            aria-label="Circuit minimap"
+          >
+            <svg viewBox="0 0 100 100" className="h-full w-full">
+              <path d={minimapPath} fill="none" stroke="rgba(148,163,184,0.35)" strokeWidth="5.5" strokeLinejoin="round" />
+              <path d={minimapPath} fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="1.6" strokeLinejoin="round" />
+              <circle
+                cx={hud.startLinePoint.x * 100}
+                cy={hud.startLinePoint.y * 100}
+                r="2.8"
+                fill="#fbbf24"
+                stroke="#07111f"
+                strokeWidth="1"
+              />
+              {hud.minimapJets.map((jet) => (
+                <g key={jet.id} transform={`translate(${jet.x * 100}, ${jet.y * 100})`}>
+                  <circle
+                    r={jet.isPlayer ? 4.4 : 3.1}
+                    fill={jet.color}
+                    stroke={jet.isPlayer ? '#ffffff' : '#07111f'}
+                    strokeWidth={jet.isPlayer ? 1.5 : 0.9}
+                  />
+                </g>
+              ))}
+            </svg>
+          </div>
+          <span
+            className="font-display hud-text-shadow max-w-36 truncate text-right text-[10px] font-bold tracking-[0.16em] text-amber-200/90"
+            data-testid="hud-track-name"
+          >
+            {hud.trackName}
+          </span>
         </div>
       </div>
 

@@ -3,6 +3,7 @@ import { GameHud } from './components/GameHud';
 import { FinishModal, PauseModal } from './components/Modals';
 import { MultiplayerLobby } from './components/MultiplayerLobby';
 import { TitleScreen } from './components/TitleScreen';
+import { REPLAY_AD_INTERVAL, showRewardedAd } from './game/ads';
 import { MachFourEngine } from './game/engine';
 import { MultiplayerClient } from './game/multiplayerClient';
 import type { MpRoomState } from './game/multiplayerTypes';
@@ -37,6 +38,10 @@ const INITIAL_HUD: HudSnapshot = {
   muted: false,
   standings: [],
   minimapJets: [],
+  trackName: 'GOLDEN HARBOR GP',
+  trackSeed: 0,
+  minimapPoints: [],
+  startLinePoint: { x: 0.5, y: 0.5 },
   rivalTags: [],
   bannerText: null,
   bannerTone: 'gold',
@@ -71,6 +76,7 @@ export default function App() {
     return 'apex_gold';
   });
   const [finishStats, setFinishStats] = useState<RaceFinishStats | null>(null);
+  const replayCountRef = useRef(0);
 
   // Room-code multiplayer state
   const mpRef = useRef<MultiplayerClient | null>(null);
@@ -147,6 +153,15 @@ export default function App() {
 
   const handleStart = useCallback(() => {
     (document.activeElement as HTMLElement | null)?.blur?.();
+    engineRef.current?.startRace(true);
+  }, []);
+
+  const handleReplay = useCallback(async () => {
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    replayCountRef.current += 1;
+    if (replayCountRef.current % REPLAY_AD_INTERVAL === 0) {
+      await showRewardedAd('replay');
+    }
     engineRef.current?.startRace(true);
   }, []);
 
@@ -232,7 +247,10 @@ export default function App() {
             mpRef.current?.joinRoom(code, name, liv);
           }}
           onUpdateProfile={(name, liv) => mpRef.current?.updatePlayer(name, liv)}
-          onStartRace={() => mpRef.current?.startRace()}
+          onStartRace={async () => {
+            await showRewardedAd('multiplayer_start');
+            mpRef.current?.startRace();
+          }}
           onLeaveRoom={() => {
             mpRef.current?.leaveRoom();
             setMpRoom(null);
@@ -248,7 +266,7 @@ export default function App() {
           onCycleCamera={handleCycleCamera}
           onToggleMute={handleToggleMute}
           onPause={handlePause}
-          onRestart={handleStart}
+          onRestart={handleReplay}
           onTouchSteer={handleTouchSteer}
           onTouchBoost={handleTouchBoost}
           onTouchBrake={handleTouchBrake}
@@ -257,16 +275,17 @@ export default function App() {
       )}
 
       {phase === 'paused' && (
-        <PauseModal onResume={handleResume} onRestart={handleStart} onTitle={handleReturnTitle} />
+        <PauseModal onResume={handleResume} onRestart={handleReplay} onTitle={handleReturnTitle} />
       )}
 
       {phase === 'gameover' && finishStats && (
         <FinishModal
           stats={finishStats}
-          onRaceAgain={handleStart}
+          onRaceAgain={handleReplay}
           onTitle={handleReturnTitle}
         />
       )}
+
     </main>
   );
 }

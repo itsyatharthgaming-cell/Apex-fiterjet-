@@ -15,6 +15,7 @@ export interface MpRoomState {
   phase: 'lobby' | 'playing' | 'finished';
   players: MpPlayerInfo[];
   raceStartMs: number | null;
+  trackSeed: number;
 }
 
 export interface MpPeerTelemetry {

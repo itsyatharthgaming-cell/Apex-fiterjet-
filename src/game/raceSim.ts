@@ -901,6 +901,10 @@ export function stepRaceSim(
   }
 
   for (const r of sim.racers) {
+    if (r.isRemoteHuman) {
+      computeSlipstream(sim, r, dt);
+      continue;
+    }
     const input = r.isPlayer ? playerInput : computeAiInput(sim, r, dt);
     advanceRacer(sim, r, input, dt, false);
     computeSlipstream(sim, r, dt);

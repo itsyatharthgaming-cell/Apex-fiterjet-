@@ -273,7 +273,7 @@ export function MultiplayerLobby({
                         />
                       )}
                       <span className="font-display font-bold tracking-wider">
-                        {p ? p.name : 'AI JET FILL'}
+                        {p ? p.name : 'WAITING FOR FRIEND'}
                       </span>
                     </div>
                     {p && (

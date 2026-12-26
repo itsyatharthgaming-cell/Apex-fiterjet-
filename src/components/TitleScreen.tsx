@@ -10,6 +10,7 @@ interface TitleScreenProps {
   onStart: () => void;
   onOpenMultiplayer: () => void;
   onToggleMute: () => void;
+  bannerVisible?: boolean;
 }
 
 export function TitleScreen({
@@ -20,11 +21,16 @@ export function TitleScreen({
   onStart,
   onOpenMultiplayer,
   onToggleMute,
+  bannerVisible = false,
 }: TitleScreenProps) {
   const activePreset = LIVERY_PRESETS.find((l) => l.id === selectedLivery) ?? LIVERY_PRESETS[0];
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-5 sm:p-8 md:p-11">
+    <div
+      className={`pointer-events-none fixed inset-0 z-20 flex flex-col justify-between px-5 pb-5 sm:px-8 sm:pb-8 md:px-11 md:pb-11 ${
+        bannerVisible ? 'pt-[64px] sm:pt-[72px] md:pt-[78px]' : 'pt-5 sm:pt-8 md:pt-11'
+      }`}
+    >
       {/* Top row: custom SVG title lockup over calm upper-left sky + mute button right */}
       <div className="flex items-start justify-between gap-4">
         <div className="max-w-lg">
