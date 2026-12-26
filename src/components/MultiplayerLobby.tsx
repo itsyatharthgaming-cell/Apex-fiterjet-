@@ -88,9 +88,9 @@ export function MultiplayerLobby({
   const slots = [0, 1, 2, 3].map((slot) => room?.players.find((p) => p.slot === slot) ?? null);
 
   return (
-    <div className="fixed inset-0 z-30 flex items-center justify-center bg-[#060c18]/78 p-4">
+    <div className="fixed inset-0 z-30 flex items-center justify-center bg-[#060c18]/78 p-3 sm:p-4">
       <div
-        className="flex w-full max-w-lg flex-col gap-5 border border-sky-400/45 bg-[#091220]/96 p-6 shadow-[0_24px_70px_rgba(0,0,0,0.65)] sm:p-7"
+        className="flex max-h-[92dvh] w-full max-w-lg flex-col gap-3.5 overflow-y-auto border border-sky-400/45 bg-[#091220]/96 p-4 shadow-[0_24px_70px_rgba(0,0,0,0.65)] sm:gap-5 sm:p-6"
         role="dialog"
         aria-modal="true"
         aria-label="Play with friends multiplayer lobby"
@@ -196,13 +196,13 @@ export function MultiplayerLobby({
                 placeholder="ABCDE"
                 maxLength={5}
                 aria-label="Room code"
-                className="font-display flex-1 border border-white/25 bg-[#060e1c] px-4 py-2.5 text-center text-xl font-bold tracking-[0.3em] text-amber-300 outline-none placeholder:text-slate-600 focus:border-sky-400"
+                className="font-display min-w-0 flex-1 border border-white/25 bg-[#060e1c] px-3 py-2.5 text-center text-xl font-bold tracking-[0.26em] text-amber-300 outline-none placeholder:text-slate-600 focus:border-sky-400"
               />
               <button
                 type="button"
                 disabled={codeInput.length !== 5}
                 onClick={() => onJoinRoom(codeInput, name || 'PILOT', selectedLivery)}
-                className="font-display flex items-center gap-2 border border-sky-400/70 bg-sky-500/20 px-5 py-2.5 text-sm font-bold tracking-[0.16em] text-sky-200 hover:bg-sky-500/35 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+                className="font-display flex shrink-0 items-center gap-2 border border-sky-400/70 bg-sky-500/20 px-4 py-2.5 text-sm font-bold tracking-[0.16em] text-sky-200 hover:bg-sky-500/35 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
               >
                 <LogIn className="h-4 w-4" aria-hidden="true" />
                 <span>JOIN</span>

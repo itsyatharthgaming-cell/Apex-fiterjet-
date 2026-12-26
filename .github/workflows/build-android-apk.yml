@@ -31,6 +31,8 @@ jobs:
         run: npm install --legacy-peer-deps
 
       - name: Build web app
+        env:
+          VITE_MP_SERVER_URL: ${{ vars.VITE_MP_SERVER_URL }}
         run: npm run build
 
       - name: Sync Capacitor Android project

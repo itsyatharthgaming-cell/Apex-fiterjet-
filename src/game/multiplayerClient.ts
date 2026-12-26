@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import type {
   ClientToServerMsg,
   MpPeerTelemetry,
@@ -29,7 +30,23 @@ export class MultiplayerClient {
     this.callbacks = callbacks;
   }
 
-  private getWsUrl(): string {
+  private getWsUrl(): string | null {
+    const customUrl = (import.meta.env.VITE_MP_SERVER_URL as string | undefined)?.trim();
+    if (customUrl) {
+      let normalized = customUrl.replace(/\/+$/, '');
+      if (normalized.startsWith('https://')) {
+        normalized = 'wss://' + normalized.slice('https://'.length);
+      } else if (normalized.startsWith('http://')) {
+        normalized = 'ws://' + normalized.slice('http://'.length);
+      }
+      if (!normalized.endsWith('/ws')) {
+        normalized += '/ws';
+      }
+      return normalized;
+    }
+    if (Capacitor.isNativePlatform()) {
+      return null;
+    }
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     return `${proto}//${window.location.host}/ws`;
   }
@@ -38,10 +55,18 @@ export class MultiplayerClient {
     if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
       return;
     }
+    const wsUrl = this.getWsUrl();
+    if (!wsUrl) {
+      this.callbacks.onStatusChange?.('disconnected');
+      this.callbacks.onError?.(
+        'Online multiplayer needs your game server hosted online (e.g. Render free tier). Solo racing works offline inside the APK.'
+      );
+      return;
+    }
     this.closedByUser = false;
     this.callbacks.onStatusChange?.('connecting');
     try {
-      const ws = new WebSocket(this.getWsUrl());
+      const ws = new WebSocket(wsUrl);
       this.ws = ws;
 
       ws.addEventListener('open', () => {

@@ -13686,9 +13686,9 @@ function MultiplayerLobby({ connectionStatus, room, yourId, errorMsg, selectedLi
 		3
 	].map((slot) => room?.players.find((p) => p.slot === slot) ?? null);
 	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-		className: "fixed inset-0 z-30 flex items-center justify-center bg-[#060c18]/78 p-4",
+		className: "fixed inset-0 z-30 flex items-center justify-center bg-[#060c18]/78 p-3 sm:p-4",
 		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-			className: "flex w-full max-w-lg flex-col gap-5 border border-sky-400/45 bg-[#091220]/96 p-6 shadow-[0_24px_70px_rgba(0,0,0,0.65)] sm:p-7",
+			className: "flex max-h-[92dvh] w-full max-w-lg flex-col gap-3.5 overflow-y-auto border border-sky-400/45 bg-[#091220]/96 p-4 shadow-[0_24px_70px_rgba(0,0,0,0.65)] sm:gap-5 sm:p-6",
 			role: "dialog",
 			"aria-modal": "true",
 			"aria-label": "Play with friends multiplayer lobby",
@@ -13788,12 +13788,12 @@ function MultiplayerLobby({ connectionStatus, room, yourId, errorMsg, selectedLi
 								placeholder: "ABCDE",
 								maxLength: 5,
 								"aria-label": "Room code",
-								className: "font-display flex-1 border border-white/25 bg-[#060e1c] px-4 py-2.5 text-center text-xl font-bold tracking-[0.3em] text-amber-300 outline-none placeholder:text-slate-600 focus:border-sky-400"
+								className: "font-display min-w-0 flex-1 border border-white/25 bg-[#060e1c] px-3 py-2.5 text-center text-xl font-bold tracking-[0.26em] text-amber-300 outline-none placeholder:text-slate-600 focus:border-sky-400"
 							}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 								type: "button",
 								disabled: codeInput.length !== 5,
 								onClick: () => onJoinRoom(codeInput, name || "PILOT", selectedLivery),
-								className: "font-display flex items-center gap-2 border border-sky-400/70 bg-sky-500/20 px-5 py-2.5 text-sm font-bold tracking-[0.16em] text-sky-200 hover:bg-sky-500/35 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer",
+								className: "font-display flex shrink-0 items-center gap-2 border border-sky-400/70 bg-sky-500/20 px-4 py-2.5 text-sm font-bold tracking-[0.16em] text-sky-200 hover:bg-sky-500/35 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer",
 								children: [/* @__PURE__ */ import_jsx_runtime.jsx(LogIn, {
 									className: "h-4 w-4",
 									"aria-hidden": "true"
@@ -15099,7 +15099,7 @@ var __vitePreload = function preload(baseModule, deps, importerUrl) {
 	});
 };
 var __vitePreloadThunk = (factory, deps, importerUrl) => __vitePreload(factory, deps, importerUrl).then((thunk) => thunk?.());
-var AdMob = registerPlugin("AdMob", { web: () => __vitePreloadThunk(() => import("./web-CC74D4IS.js").then((m) => () => new m.AdMobWeb()), []) });
+var AdMob = registerPlugin("AdMob", { web: () => __vitePreloadThunk(() => import("./web-BAe-7Szn.js").then((m) => () => new m.AdMobWeb()), []) });
 // src/game/ads.ts
 var ADMOB_CONFIG = {
 	appId: "ca-app-pub-3531041567902231~8618092001",
@@ -57430,14 +57430,21 @@ var MultiplayerClient = class {
 		this.callbacks = callbacks;
 	}
 	getWsUrl() {
+		if (Capacitor.isNativePlatform()) return null;
 		return `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/ws`;
 	}
 	connect() {
 		if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) return;
+		const wsUrl = this.getWsUrl();
+		if (!wsUrl) {
+			this.callbacks.onStatusChange?.("disconnected");
+			this.callbacks.onError?.("Online multiplayer needs your game server hosted online (e.g. Render free tier). Solo racing works offline inside the APK.");
+			return;
+		}
 		this.closedByUser = false;
 		this.callbacks.onStatusChange?.("connecting");
 		try {
-			const ws = new WebSocket(this.getWsUrl());
+			const ws = new WebSocket(wsUrl);
 			this.ws = ws;
 			ws.addEventListener("open", () => {
 				this.callbacks.onStatusChange?.("connected");
